@@ -4,6 +4,7 @@
 // nothing here is a placeholder.
 
 import { parseTranscript, extractMeeting, buildRecap } from './extractor.js';
+import { parseCaptions } from './captions.js';
 import { buildPayload, buildCurl, maskedHeaders } from './payloads.js';
 import { testConnection, createTask, DESTINATIONS } from './sync.js';
 import { enhanceWithGemini } from './gemini.js';
@@ -494,19 +495,6 @@ async function handleFileUpload(e) {
     return;
   }
   note.textContent = `Could not use ${f.name}. Upload a .vtt, .srt, .txt transcript, or an audio file.`;
-}
-
-function parseCaptions(text) {
-  const lines = [];
-  for (const raw of text.split('\n')) {
-    const line = raw.trim();
-    if (!line) continue;
-    if (/^\d+$/.test(line)) continue; // cue numbers
-    if (/^\d{2}:\d{2}/.test(line) || line.includes('-->')) continue; // timestamps
-    if (/^(WEBVTT|NOTE|STYLE)/i.test(line)) continue;
-    lines.push(line.replace(/<[^>]+>/g, ''));
-  }
-  return lines.join('\n');
 }
 
 function startDictation() {

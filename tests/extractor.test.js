@@ -43,6 +43,15 @@ test('first-person commitment takes the speaker as owner', () => {
   assert.equal(actions[0].due, '2026-11-20');
 });
 
+test('"I will …" is a first-person commitment, not a person called I', () => {
+  // Regression: the named-commitment pattern used to match "I will"
+  // and record the owner as "I". A one-letter "name" is the pronoun.
+  const { actions } = extract('Priya: I will send the deck by Friday');
+  assert.equal(actions.length, 1);
+  assert.equal(actions[0].owner, 'Priya');
+  assert.equal(actions[0].task, 'Send the deck');
+});
+
 test('named commitment takes the named speaker as owner', () => {
   const { actions } = extract('Priya: Arjun will update the dashboard by Monday');
   assert.equal(actions[0].owner, 'Arjun');

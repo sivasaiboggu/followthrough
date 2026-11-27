@@ -63,8 +63,26 @@ export async function testConnection(dest, settings, fetchFn = fetch) {
   } catch (err) {
     done();
     if (err && err.name === 'AbortError') return { ok: false, detail: 'Timed out after 10 seconds. Check the site address.' };
-    return { ok: false, blocked: true, detail: `The browser blocked the call (${def.name} sends no CORS headers for this kind of request). ${def.note}` };
+    return networkFailure(dest, err, {
+      ok: false, blocked: true,
+      detail: `The browser blocked the call (${def.name} sends no CORS headers for this kind of request). ${def.note}`,
+    });
   }
+}
+
+// A fetch that throws means the request never got an answer. For Jira
+// and Notion that is almost always the browser blocking the call —
+// neither sends CORS headers for direct browser requests — so the
+// caller's `fallback` (the CORS-shaped result) stands. Asana's API does
+// answer browser calls, so a throw there is a network problem (offline,
+// DNS, the request never reaching Asana), not a CORS block — calling it
+// one would send the user chasing the wrong fix. Asana gets a plain
+// network-error result carrying the real error instead.
+function networkFailure(dest, err, fallback) {
+  if (dest === 'asana') {
+    return { ok: false, detail: `Could not reach Asana (${err?.message || 'network error'}). Check the connection and the token, then try again.` };
+  }
+  return fallback;
 }
 
 // Create one task. Returns one of:
@@ -101,9 +119,10 @@ export async function createTask(dest, action, meeting, settings, fetchFn = fetc
       return { ok: false, detail: 'Timed out after 15 seconds. Nothing was confirmed created — check the destination before retrying.', request, curl };
     }
     return {
-      ok: false,
-      blocked: true,
-      detail: `The browser blocked the call — ${DESTINATIONS[dest].name} sends no CORS headers for direct browser requests. Nothing was created. Run the cURL below, or send it through a small server of your own.`,
+      ...networkFailure(dest, err, {
+        ok: false, blocked: true,
+        detail: `The browser blocked the call — ${DESTINATIONS[dest].name} sends no CORS headers for direct browser requests. Nothing was created. Run the cURL below, or send it through a small server of your own.`,
+      }),
       request,
       curl,
     };

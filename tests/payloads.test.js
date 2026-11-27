@@ -3,8 +3,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  buildJiraPayload, buildNotionPayload, buildAsanaPayload, buildPayload, buildCurl, maskedHeaders,
+  buildJiraPayload, buildNotionPayload, buildAsanaPayload, buildPayload, buildCurl, shellQuote, maskedHeaders,
 } from '../src/payloads.js';
+import { execFileSync } from 'node:child_process';
 
 const MEETING = { title: 'Product standup — onboarding flow', date: '2026-11-20' };
 const ACTION = {
@@ -97,6 +98,28 @@ test('buildCurl: runnable form with method, URL, headers and body', () => {
   assert.match(curl, /^curl -X POST 'https:\/\/acme\.atlassian\.net\/rest\/api\/3\/issue'/);
   assert.match(curl, /-H 'Content-Type: application\/json'/);
   assert.match(curl, /--data '\{"fields":/);
+});
+
+test('shellQuote: an apostrophe survives a real shell round-trip', () => {
+  // The value that broke the old buildCurl: "Call O'Brien".
+  for (const value of ["O'Brien", 'say "hi" $HOME `date`', 'plain', 'two\nlines']) {
+    const out = execFileSync('sh', ['-c', `printf %s ${shellQuote(value)}`], { encoding: 'utf8' });
+    assert.equal(out, value);
+  }
+  assert.equal(shellQuote("O'Brien"), `'O'\\''Brien'`);
+});
+
+test('buildCurl: a task with an apostrophe produces a cURL the shell parses back whole', () => {
+  const apostrophe = { ...ACTION, task: "Call O'Brien about the launch", source: "Priya said she'd call O'Brien" };
+  const req = buildJiraPayload(apostrophe, MEETING, SETTINGS);
+  const curl = buildCurl(req);
+  // Pull the --data argument out and let the shell unquote it: the
+  // JSON that comes back must be the exact body, apostrophes included.
+  const dataArg = curl.split('\n').find((l) => l.includes('--data')).replace(/^\s*--data\s*/, '').trim();
+  const body = execFileSync('sh', ['-c', `printf %s ${dataArg}`], { encoding: 'utf8' });
+  const parsed = JSON.parse(body);
+  assert.equal(parsed.fields.summary, "Call O'Brien about the launch");
+  assert.match(JSON.stringify(parsed.fields.description), /she'd call O'Brien/);
 });
 
 test('maskedHeaders hides the secret, keeps the rest', () => {

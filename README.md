@@ -49,7 +49,7 @@ Built from the design playbook (`~/workspace/design-playbook.md`): references co
 npm test   # node --test tests/*.test.js
 ```
 
-57 tests: extractor (owners, dates, decisions, questions, the full sample standup), relative-date resolution, Jira/Notion/Asana payload builders, live sync with mock fetches (demo mode, real success, CORS block, 401, connection tests), Gemini suggestion filtering, a copy guard (emoji, banned marketing words, gradients, over-rounded cards, invented stats), and headless-Chrome layout tests (no horizontal overflow at 1280px and 390px on every view; the sample meeting renders its 13 action rows).
+68 tests: extractor (owners, dates, decisions, questions, the full sample standup), caption files (.vtt voice spans keep their speaker), relative-date resolution, Jira/Notion/Asana payload builders, shell-safe cURL quoting (apostrophes survive a real shell round-trip), live sync with mock fetches (demo mode, real success, CORS block for Jira/Notion, network error — not a CORS block — for Asana, 401, connection tests), Gemini suggestion filtering, a copy guard (emoji, banned marketing words, gradients, over-rounded cards, invented stats), and headless-Chrome layout tests (no horizontal overflow at 1280px and 390px on every view; the sample meeting renders its 13 action rows).
 
 Screenshots of every view, desktop and mobile, are in `screenshots/` (rendered with `node scripts/shots.mjs`).
 

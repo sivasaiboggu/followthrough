@@ -88,6 +88,31 @@ test('a browser block (CORS) is reported, not hidden, with the request attached'
   assert.ok(res.curl);
 });
 
+test('Asana: a fetch that throws is a network error, not a CORS block', async () => {
+  // Asana's API answers browser calls, so a throw means the request
+  // never reached Asana. The old code called every throw a CORS block.
+  const fetchFn = mockFetch(null, { throws: new TypeError('Failed to fetch') });
+  const res = await createTask('asana', ACTION, MEETING, SETTINGS, fetchFn);
+  assert.equal(res.ok, false);
+  assert.equal(res.blocked, undefined);
+  assert.doesNotMatch(res.detail, /CORS/);
+  assert.match(res.detail, /Could not reach Asana \(Failed to fetch\)/);
+  assert.ok(res.request);
+  assert.ok(res.curl);
+});
+
+test('testConnection: an Asana throw is a network error, a Jira throw is a CORS block', async () => {
+  const throwing = mockFetch(null, { throws: new TypeError('Failed to fetch') });
+  const asana = await testConnection('asana', SETTINGS, throwing);
+  assert.equal(asana.ok, false);
+  assert.equal(asana.blocked, undefined);
+  assert.match(asana.detail, /Could not reach Asana/);
+  const jira = await testConnection('jira', SETTINGS, throwing);
+  assert.equal(jira.ok, false);
+  assert.equal(jira.blocked, true);
+  assert.match(jira.detail, /CORS/);
+});
+
 test('a 401 is reported with its status, not as a success', async () => {
   const fetchFn = mockFetch({ status: 401, body: { errorMessages: ['Unauthorized'] } });
   const res = await createTask('jira', ACTION, MEETING, SETTINGS, fetchFn);

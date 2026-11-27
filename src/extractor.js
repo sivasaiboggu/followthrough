@@ -72,8 +72,8 @@ function stripLeadIn(s) {
 const DECISION_RE = /\b(we decided|we agreed|we settled on|decision:|let'?s go with|we'?ll go with|we'?ve decided|decided to|agreed to|final call)\b/i;
 
 const FIRST_PERSON_RE = /^(?:i'?ll|i will|i'?m going to|i'?m gonna|i can|let me|i'?ll take|i'?ll own)\b/i;
-const NAMED_COMMIT_RE = /^([A-Z][A-Za-z'’.-]*(?:\s+[A-Z][A-Za-z'’.-]*)?)\s+(?:will|is going to|to)\b/;
-const ADDRESSED_RE = /^([A-Z][A-Za-z'’.-]*(?:\s+[A-Z][A-Za-z'’.-]*)?)[,.]\s*(?:can|could|would)\s+you\b/i;
+const NAMED_COMMIT_RE = /^([A-Z][A-Za-z'’.-]+(?:\s+[A-Z][A-Za-z'’.-]*)?)\s+(?:will|is going to|to)\b/;
+const ADDRESSED_RE = /^([A-Z][A-Za-z'’.-]+(?:\s+[A-Z][A-Za-z'’.-]*)?)[,.]\s*(?:can|could|would)\s+you\b/i;
 const REQUEST_RE = /\b(?:can|could|would)\s+you\b/i;
 const SOMEONE_RE = /\b(?:can|could)\s+(?:someone|anyone)\b/i;
 const NEED_RE = /^(?:we need to|someone needs to|we should|we have to)\b/i;
