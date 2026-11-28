@@ -6,6 +6,14 @@
 // - nothing is sent anywhere unless the user pasted a key in Settings.
 // The key lives in localStorage only.
 
+// Gemini 2.0 Flash was shut down on 1 Jun 2026 — its endpoint now
+// 404s for everyone, so "Refine with Gemini" was dead. 3.8 Flash is
+// the current stable Flash model Google recommends; the request sends
+// no sampling parameters, which 3.x no longer accepts. The model is
+// pinned in the test suite, so the next retirement is caught there
+// instead of by a user pressing the button.
+export const GEMINI_MODEL = 'gemini-3.8-flash';
+
 export async function enhanceWithGemini(transcriptText, base, speakers, apiKey, fetchFn = fetch) {
   if (!apiKey) return { ok: false, detail: 'Add a Gemini API key in Settings first.' };
   const prompt = [
@@ -17,7 +25,7 @@ export async function enhanceWithGemini(transcriptText, base, speakers, apiKey, 
   ].join('\n');
   try {
     const res = await fetchFn(
-      `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${encodeURIComponent(apiKey)}`,
+      `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent?key=${encodeURIComponent(apiKey)}`,
       {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },

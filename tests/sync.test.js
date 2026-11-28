@@ -162,6 +162,13 @@ test('Gemini: a non-JSON answer fails cleanly', async () => {
   assert.match(res.detail, /JSON/);
 });
 
+test('Gemini: calls the current Flash model, not a retired one', async () => {
+  const fetchFn = mockFetch({ status: 200, body: { candidates: [{ content: { parts: [{ text: '{}' }] } }] } });
+  await enhanceWithGemini('text', null, ['Priya'], 'key123', fetchFn);
+  assert.equal(fetchFn.calls.length, 1);
+  assert.match(fetchFn.calls[0].url, /models\/gemini-3\.8-flash:generateContent/);
+});
+
 test('Gemini: no key means a plain instruction', async () => {
   const res = await enhanceWithGemini('text', null, ['Priya'], '');
   assert.equal(res.ok, false);

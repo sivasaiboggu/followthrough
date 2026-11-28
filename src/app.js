@@ -510,6 +510,10 @@ function startDictation() {
   rec.interimResults = true;
   rec.lang = 'en-US';
   note.textContent = 'Listening… speak now. Click again to stop.';
+  // Capture what is already in the box: the saved draft (state) is
+  // stale once the user has typed, and rebuilding from it on the first
+  // result wiped the typed transcript.
+  const base = box.value ? `${box.value.replace(/\s+$/, '')} ` : '';
   let finalText = '';
   rec.onresult = (e) => {
     let interim = '';
@@ -517,7 +521,7 @@ function startDictation() {
       if (e.results[i].isFinal) finalText += e.results[i][0].transcript;
       else interim += e.results[i][0].transcript;
     }
-    box.value = (state.newTranscript || '') + (finalText ? `${finalText} ` : '') + interim;
+    box.value = base + (finalText ? `${finalText} ` : '') + interim;
   };
   rec.onend = () => { state.newTranscript = box.value; note.textContent = 'Stopped. The dictated words are in the transcript box — add speaker names before extracting.'; };
   rec.onerror = (e) => { note.textContent = `Dictation stopped (${e.error || 'error'}). Paste the transcript instead.`; };

@@ -49,7 +49,7 @@ Built from the design playbook (`~/workspace/design-playbook.md`): references co
 npm test   # node --test tests/*.test.js
 ```
 
-68 tests: extractor (owners, dates, decisions, questions, the full sample standup), caption files (.vtt voice spans keep their speaker), relative-date resolution, Jira/Notion/Asana payload builders, shell-safe cURL quoting (apostrophes survive a real shell round-trip), live sync with mock fetches (demo mode, real success, CORS block for Jira/Notion, network error — not a CORS block — for Asana, 401, connection tests), Gemini suggestion filtering, a copy guard (emoji, banned marketing words, gradients, over-rounded cards, invented stats), and headless-Chrome layout tests (no horizontal overflow at 1280px and 390px on every view; the sample meeting renders its 13 action rows).
+69 tests: extractor (owners, dates, decisions, questions, the full sample standup), caption files (.vtt voice spans keep their speaker), relative-date resolution, Jira/Notion/Asana payload builders, shell-safe cURL quoting (apostrophes survive a real shell round-trip), live sync with mock fetches (demo mode, real success, CORS block for Jira/Notion, network error — not a CORS block — for Asana, 401, connection tests), Gemini suggestion filtering and the current Flash model (pinned, so a retired model is caught by the suite instead of by a user), a copy guard (emoji, banned marketing words, gradients, over-rounded cards, invented stats), and headless-Chrome layout tests (no horizontal overflow at 1280px and 390px on every view; the sample meeting renders its 13 action rows).
 
 Screenshots of every view, desktop and mobile, are in `screenshots/` (rendered with `node scripts/shots.mjs`).
 
@@ -62,4 +62,4 @@ Screenshots of every view, desktop and mobile, are in `screenshots/` (rendered w
 
 ## Version
 
-1.0.0 — MIT.
+1.1.1 — MIT.

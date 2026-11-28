@@ -100,7 +100,11 @@ async function withBrowser(fn) {
   const chrome = spawn(CHROME, chromeArgs(DEBUG_PORT, firstUrl));
   try {
     let wsUrl = null;
-    for (let i = 0; i < 50; i++) {
+    // Cold start on a loaded VM can take well over 10 seconds before
+    // DevTools listens; a short poll budget failed the suite on the
+    // first run and passed warm. 30 seconds costs nothing when Chrome
+    // is up in two.
+    for (let i = 0; i < 150; i++) {
       try {
         const res = await fetch(`http://127.0.0.1:${DEBUG_PORT}/json/list`);
         const targets = await res.json();
