@@ -8,8 +8,8 @@
 
 import { isValidISODate, formatDue } from './dates.js';
 
-// Gemini 2.0 Flash was shut down on 1 Jun 2026 — its endpoint now
-// 404s for everyone, so "Refine with Gemini" was dead. 3.8 Flash is
+// Gemini 2.0 Flash was shut down on 1 Jun 2026, its endpoint now
+// 404s for everyone, so "Suggest more" was dead. 3.8 Flash is
 // the current stable Flash model Google recommends; the request sends
 // no sampling parameters, which 3.x no longer accepts. The model is
 // pinned in the test suite, so the next retirement is caught there
@@ -80,7 +80,7 @@ export function buildAcceptedAction(suggestion, id) {
     due: suggestion.due || null,
     dueLabel: suggestion.due ? formatDue(suggestion.due) : null,
     needsDate: !suggestion.due,
-    speaker: null, source: 'Suggested by Gemini', status: 'open',
+    speaker: null, source: 'Suggested in a second pass', status: 'open',
     sync: { jira: { state: 'none' }, notion: { state: 'none' }, asana: { state: 'none' } },
   };
 }

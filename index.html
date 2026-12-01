@@ -3,10 +3,18 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#F5EFE3">
 <title>FollowThrough, nothing gets forgotten</title>
-<meta name="description" content="FollowThrough joins calls, then creates tasks in Jira, Notion, or Asana automatically, so nothing gets forgotten.">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='6' fill='%23166534'/%3E%3Cpath d='M20 6 9 17l-5-5' fill='none' stroke='%23fff' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<meta name="description" content="FollowThrough keeps the notes from your meetings, so nothing gets forgotten.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='6' fill='%23a93226'/%3E%3Cpath d='M20 6 9 17l-5-5' fill='none' stroke='%23fff' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="styles.css">
+<!-- Courier Prime, loaded without blocking the page: media="print" keeps
+  the sheet off the render path until it arrives, then it swaps in. On a
+  slow or missing network the font simply never arrives and the system
+  mono stack below carries the same typewriter look. A plain @import in
+  the stylesheet stalled the whole app offline, because module scripts
+  wait on pending stylesheets. -->
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Courier+Prime:ital,wght@0,400;0,700;1,400&display=swap" media="print" onload="this.media='all'">
 </head>
 <body>
 <a class="skip-link" href="#content">Skip to content</a>
@@ -51,7 +59,16 @@
   </aside>
 
   <main class="main">
-    <div class="content" id="content"></div>
+    <!-- Skeleton: plain ruled bars while the meetings load. The app
+      replaces this with the real page on the first frame. -->
+    <div class="content" id="content">
+      <div class="skeleton" aria-hidden="true">
+        <div class="sk-head"></div>
+        <div class="sk-row"><span class="sk-date"></span><span class="sk-lines"><i></i><i></i></span></div>
+        <div class="sk-row"><span class="sk-date"></span><span class="sk-lines"><i></i><i></i></span></div>
+        <div class="sk-row"><span class="sk-date"></span><span class="sk-lines"><i></i><i></i></span></div>
+      </div>
+    </div>
   </main>
 </div>
 

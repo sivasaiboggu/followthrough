@@ -21,7 +21,7 @@ It also runs as-is from GitHub Pages (static hosting). Everything is stored in t
 - **Turn it into actions** - a rule-based extractor: decisions, action items with owner + due date, open questions, and a short recap. Owners come only from people the meeting named; due dates only from dates the meeting stated ("by Friday", "EOD tomorrow", "by 25 Nov", resolved against the meeting date). Everything else is flagged "needs owner" / "needs date" - never guessed. Every item keeps the line it came from, so it can be checked against the recording.
 - **Create tasks in Jira, Notion, or Asana** - exact REST payloads for all three, per-destination connection tests, and a demo mode that shows the exact request and marks tasks "ready to sync" without sending anything. With a token and demo mode off, the real call is attempted and the returned task ID and link are shown.
 - **Dashboard** - meetings list with search and filters (all / needs attention / not synced / synced), per-meeting stats, per-action sync status, and a "Needs attention" view of every item missing an owner or a date.
-- **Optional Gemini pass** - paste a Gemini API key in Settings and "Refine with Gemini" suggests anything the rule-based pass missed. Suggestions are checked against the transcript's speakers before they are shown, and each one is added only if you choose it.
+- **Optional Gemini pass** - paste a Gemini API key in Settings and "Suggest more" suggests anything the rule-based pass missed. Suggestions are checked against the transcript's speakers before they are shown, and each one is added only if you choose it.
 
 ## What needs a token (and where it goes)
 
@@ -41,7 +41,7 @@ Assignees: map owner names to account/user IDs in Settings (Jira account ID, Asa
 
 ## Design
 
-Built from the design playbook (`~/workspace/design-playbook.md`): references collected first - **Mobbin** (real task/dashboard screens and flows) and **Page Flows** (recorded Asana/Linear create-task flows), plus Refero. One font (Satoshi, Fontshare, system fallback), one limited palette (paper, ink, one deep-green accent, amber only for "needs attention"), 8px spacing scale, 8px radii, Lucide-style inline SVG icons, no gradients, no glass, no emoji, plain human copy. Motion only for state changes.
+Built from the design playbook (`~/workspace/design-playbook.md`). Wave 4 (1 Dec 2026, `docs/redesign/wave4/README.md`) rebuilt it as a meeting notebook: manila paper, dark ink, one red thread, one typewriter face (Courier Prime, system mono fallback, loaded without blocking the page). Meetings read like notebook pages with a red margin line down the left; the actions sit on a red thread that ties each one to its owner, and checking an action off draws the thread through it. One accent, thread red `#a83226`; needs attention is red too, with words carrying the meaning, never colour alone. Motion only for state changes: a 180ms settle on route change, the thread drawing in, knots following in order, the strike drawing through a checked action, a quiet fade on sync status changes, a sending spinner, a request panel rise, toast in and out, and a recording dot while the mic is live, all off under `prefers-reduced-motion`. Wave 3 (`docs/redesign/wave3/README.md`) had rebuilt it as a meeting archive; wave 2 (`docs/redesign/paper-trail/README.md`) as a paper trail ledger.
 
 ## Tests
 
@@ -49,9 +49,9 @@ Built from the design playbook (`~/workspace/design-playbook.md`): references co
 npm test   # node --test tests/*.test.js
 ```
 
-69 tests: extractor (owners, dates, decisions, questions, the full sample standup), caption files (.vtt voice spans keep their speaker), relative-date resolution, Jira/Notion/Asana payload builders, shell-safe cURL quoting (apostrophes survive a real shell round-trip), live sync with mock fetches (demo mode, real success, CORS block for Jira/Notion, network error - not a CORS block - for Asana, 401, connection tests), Gemini suggestion filtering and the current Flash model (pinned, so a retired model is caught by the suite instead of by a user), a copy guard (emoji, banned marketing words, gradients, over-rounded cards, invented stats), and headless-Chrome layout tests (no horizontal overflow at 1280px and 390px on every view; the sample meeting renders its 13 action rows).
+125 tests: extractor (owners, dates, decisions, questions, the full sample standup), caption files (.vtt voice spans keep their speaker), relative-date resolution, Jira/Notion/Asana payload builders, shell-safe cURL quoting (apostrophes survive a real shell round-trip), live sync with mock fetches (demo mode, real success, CORS block for Jira/Notion, network error - not a CORS block - for Asana, 401, connection tests), Gemini suggestion filtering and the current Flash model (pinned, so a retired model is caught by the suite instead of by a user), a copy guard (emoji, banned marketing words, gradients, over-rounded cards, invented stats), design guards (every CSS token resolves, no `transition: all`, no keyframe animates width/height/top/left, reduced-motion switch, notebook hooks), and headless-Chrome layout tests (no horizontal overflow at 1280px and 390px on every view; the sample meeting renders its 13 action rows).
 
-Screenshots of every view, desktop and mobile, are in `screenshots/` (rendered with `node scripts/shots.mjs`).
+Screenshots of every view, desktop and mobile, are in `docs/redesign/wave4/screenshots/` (rendered with `node docs/redesign/wave4/shots.mjs after`).
 
 ## Limits, stated plainly
 

@@ -21,7 +21,7 @@ const params = new URLSearchParams(location.search);
 
 let meetings = loadMeetings();
 let settings = loadSettings();
-let state = { filter: 'all', search: '', newMethod: 'paste', preview: null, suggestions: null, payloadOpen: null };
+let state = { filter: 'all', search: '', newMethod: 'paste', preview: null, suggestions: null, payloadOpen: null, justToggled: null };
 
 function uid() {
   return `m${Date.now().toString(36)}${Math.floor(Math.random() * 1e6).toString(36)}`;
@@ -38,7 +38,11 @@ function initials(name) {
 function toast(msg) {
   const root = $('#toast-root');
   root.innerHTML = `<div class="toast">${esc(msg)}</div>`;
-  setTimeout(() => { root.innerHTML = ''; }, 3500);
+  setTimeout(() => {
+    const t = root.querySelector('.toast');
+    if (t) t.classList.add('toast-leave');
+  }, 3200);
+  setTimeout(() => { root.innerHTML = ''; }, 3450);
 }
 
 function persist() {
@@ -102,11 +106,18 @@ function seedSample() {
 function route() {
   const hash = location.hash || '#/meetings';
   const [, view, arg] = hash.split('/');
-  if (view === 'meeting' && arg) return renderDetail(arg);
-  if (view === 'new') return renderNew();
-  if (view === 'attention') return renderAttention();
-  if (view === 'settings') return renderSettings();
-  return renderMeetings();
+  if (view === 'meeting' && arg) renderDetail(arg);
+  else if (view === 'new') renderNew();
+  else if (view === 'attention') renderAttention();
+  else if (view === 'settings') renderSettings();
+  else renderMeetings();
+  // One entry per route change: the new file settles in. Re-renders
+  // from typing or toggling do not replay it. The thread draws in
+  // only on a route change, never on a re-render of the same page.
+  content.classList.remove('view-enter');
+  void content.offsetWidth;
+  content.classList.add('view-enter');
+  content.querySelector('.ledger.thread')?.classList.add('draw-in');
 }
 
 function setActiveNav(view) {
@@ -154,7 +165,7 @@ function renderMeetings() {
   if (q) list = list.filter((m) => m.title.toLowerCase().includes(q) || m.speakers.some((s) => s.toLowerCase().includes(q)));
 
   const filters = [
-    ['all', 'All'], ['attention', 'Needs attention'], ['unsynced', 'Not synced'], ['synced', 'Synced'],
+    ['all', 'All'], ['attention', 'Needs attention'], ['unsynced', 'Not sent'], ['synced', 'Sent'],
   ].map(([k, label]) => `<button type="button" class="chip ${state.filter === k ? 'active' : ''}" data-action="filter" data-value="${k}">${label}</button>`).join('');
 
   content.innerHTML = `
@@ -171,7 +182,7 @@ function renderMeetings() {
     <div class="toolbar">
       <label class="search">
         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#78716c" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-        <input id="search" type="search" placeholder="Search meetings or people" value="${esc(state.search)}" aria-label="Search meetings">
+        <input id="search" type="search" placeholder="Search meetings" value="${esc(state.search)}" aria-label="Search meetings">
       </label>
       ${filters}
     </div>
@@ -180,8 +191,8 @@ function renderMeetings() {
         <h3>${meetings.length === 0 ? 'No meetings yet' : 'Nothing matches that filter'}</h3>
         <p>${meetings.length === 0
           ? 'Paste a transcript, upload a recording, or try the sample meeting. FollowThrough pulls out the decisions, the action items, and the open questions, and nothing gets forgotten.'
-          : 'Try a different filter, or clear the search.'}</p>
-        ${meetings.length === 0 ? '<button type="button" class="btn btn-primary" data-action="load-sample">Try the sample meeting</button>' : ''}
+          : q ? `Nothing matches “${esc(state.search.trim())}”. Try a different filter, or clear the search.` : 'Try a different filter, or clear the search.'}</p>
+        ${meetings.length === 0 ? '<button type="button" class="btn btn-primary" data-action="load-sample">Try the sample meeting</button>' : q ? '<button type="button" class="btn" data-action="clear-search">Clear search</button>' : ''}
       </div>` : `
       <div class="row-list">
         ${list.map((m) => {
@@ -195,8 +206,8 @@ function renderMeetings() {
             <span class="row-counts">
               <span class="row-count"><b class="num">${m.decisions.length}</b> decisions</span>
               <span class="row-count"><b class="num">${openActionCount(m)}</b> open</span>
-              <span class="row-count"><b class="num">${syncedCount(m)}</b> synced</span>
-              ${needs > 0 ? `<span class="pill amber">${needs} need attention</span>` : '<span class="pill green">Covered</span>'}
+              <span class="row-count"><b class="num">${syncedCount(m)}</b> sent</span>
+              ${needs > 0 ? `<span class="pill needs">${needs} need attention</span>` : '<span class="pill">Covered</span>'}
             </span>
           </button>`;
         }).join('')}
@@ -218,22 +229,22 @@ function renderMeetings() {
 
 function syncPill(dest, s) {
   if (!s || s.state === 'none') return `<button type="button" class="sync-btn" data-action="sync" data-dest="${dest}">Send to ${DESTINATIONS[dest].name}</button>`;
-  if (s.state === 'ready') return `<button type="button" class="sync-btn" data-action="sync" data-dest="${dest}">Ready to sync: ${DESTINATIONS[dest].name}</button>`;
-  if (s.state === 'synced') return `<button type="button" class="sync-btn synced" data-action="sync" data-dest="${dest}">Synced: ${esc(s.id || DESTINATIONS[dest].name)}</button>`;
+  if (s.state === 'ready') return `<button type="button" class="sync-btn" data-action="sync" data-dest="${dest}">Ready to send: ${DESTINATIONS[dest].name}</button>`;
+  if (s.state === 'synced') return `<button type="button" class="sync-btn synced" data-action="sync" data-dest="${dest}">Saved: ${esc(s.id || DESTINATIONS[dest].name)}</button>`;
   return `<button type="button" class="sync-btn failed" data-action="sync" data-dest="${dest}">Failed: ${DESTINATIONS[dest].name}</button>`;
 }
 
-function actionRow(m, a) {
+function actionRow(m, a, index = 0) {
   const needs = a.needsOwner || a.needsDate;
   const ownerOptions = ['<option value="">No owner yet</option>', ...ownerChoices(m, a.owner).map((s) => `<option value="${esc(s)}" ${a.owner === s ? 'selected' : ''}>${esc(s)}</option>`)].join('');
   const payloadOpen = state.payloadOpen === `${m.id}:${a.id}`;
   return `
-  <div class="action-row ${a.status === 'done' ? 'done' : ''} ${needs && a.status !== 'done' ? 'needs' : ''}" data-action-id="${a.id}">
+  <div class="action-row ${a.status === 'done' ? 'done' : ''} ${needs && a.status !== 'done' ? 'needs' : ''}" data-action-id="${a.id}" style="--knot-delay:${index * 40}ms">
     <button type="button" class="check ${a.status === 'done' ? 'on' : ''}" data-action="toggle-action" data-meeting="${m.id}" data-id="${a.id}" aria-label="Mark ${a.status === 'done' ? 'open' : 'done'}">
       ${a.status === 'done' ? '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>' : ''}
     </button>
     <div class="action-body">
-      <div class="action-task">${esc(a.task)}</div>
+      <div class="action-task${a.id === state.justToggled ? ' draw' : ''}">${esc(a.task)}</div>
       <div class="action-meta">
         <span class="owner-chip">
           <span class="avatar">${a.owner ? esc(initials(a.owner)) : '?'}</span>
@@ -243,14 +254,14 @@ function actionRow(m, a) {
           <input type="date" value="${a.due || ''}" data-action="set-due" data-meeting="${m.id}" data-id="${a.id}" aria-label="Due date">
           ${a.due ? `<span class="num">${esc(a.dueLabel || a.due)}</span>` : '<span>Needs date</span>'}
         </span>
-        ${a.needsOwner ? '<span class="pill amber">Needs owner</span>' : ''}
-        ${a.needsDate ? '<span class="pill amber">Needs date</span>' : ''}
+        ${a.needsOwner ? '<span class="pill needs">Needs owner</span>' : ''}
+        ${a.needsDate ? '<span class="pill needs">Needs date</span>' : ''}
       </div>
       <div class="action-meta" style="margin-top: 10px;">
         <span class="sync-box">
           ${['jira', 'notion', 'asana'].map((d) => syncPill(d, (a.sync || {})[d])).join('')}
         </span>
-        <button type="button" class="btn btn-sm" data-action="toggle-payload" data-key="${m.id}:${a.id}">${payloadOpen ? 'Hide request' : 'See request'}</button>
+        <button type="button" class="btn btn-sm" data-action="toggle-payload" data-key="${m.id}:${a.id}">${payloadOpen ? 'Hide what gets sent' : 'See what gets sent'}</button>
       </div>
       ${payloadOpen ? payloadPanel(m, a) : ''}
       <div class="action-source">Said in the meeting: “${esc(a.source)}”</div>
@@ -280,6 +291,16 @@ function payloadPanel(m, a) {
   return `<div class="payload-wrap"><div class="toolbar" style="margin: 12px 0 0;">${tabs}</div>${body}</div>`;
 }
 
+// The filed stamp for a meeting header: "Filed 20 Nov 2026".
+function filedStamp(iso) {
+  const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  const parts = String(iso || '').split('-');
+  const day = Number(parts[2]) || '';
+  const month = months[(Number(parts[1]) || 1) - 1] || '';
+  const year = parts[0] || '';
+  return `Filed ${day} ${month} ${year}`;
+}
+
 function renderDetail(id) {
   const m = meetings.find((x) => x.id === id);
   if (!m) { location.hash = '#/meetings'; return; }
@@ -290,10 +311,11 @@ function renderDetail(id) {
       <div>
         <h1>${esc(m.title)}</h1>
         <p class="sub num">${esc(m.date)}, ${esc(m.speakers.join(', ') || 'No speakers')}</p>
+        <span class="file-stamp">${esc(filedStamp(m.date))}</span>
       </div>
       <div class="page-actions">
         <button type="button" class="btn" data-action="export-recap" data-id="${m.id}">Export recap</button>
-        <button type="button" class="btn" data-action="refine-gemini" data-id="${m.id}">Refine with Gemini</button>
+        <button type="button" class="btn" data-action="refine-gemini" data-id="${m.id}">Suggest more</button>
         <button type="button" class="btn btn-danger" data-action="delete-meeting" data-id="${m.id}">Delete</button>
       </div>
     </div>
@@ -305,7 +327,7 @@ function renderDetail(id) {
       <div class="stat"><div class="stat-num num">${openActionCount(m)}</div><div class="stat-label">Open actions</div></div>
       <div class="stat"><div class="stat-num num">${m.actions.filter((a) => a.status === 'done').length}</div><div class="stat-label">Done</div></div>
       <div class="stat"><div class="stat-num num">${m.questions.length}</div><div class="stat-label">Open questions</div></div>
-      <div class="stat"><div class="stat-num num">${syncedCount(m)}</div><div class="stat-label">Synced</div></div>
+      <div class="stat"><div class="stat-num num">${syncedCount(m)}</div><div class="stat-label">Sent</div></div>
       <div class="stat"><div class="stat-num num">${needs}</div><div class="stat-label">Need attention</div></div>
     </div>
 
@@ -317,8 +339,8 @@ function renderDetail(id) {
     <div class="detail-layout">
       <div class="detail-main">
         <div class="section">
-          <div class="section-head"><h2>Action items</h2><span class="count num">${m.actions.length}</span></div>
-          ${m.actions.length === 0 ? '<p class="muted">No action items came out of this meeting.</p>' : `<div class="ledger">${m.actions.map((a) => actionRow(m, a)).join('')}</div>`}
+          <div class="section-head"><h2>What needs doing</h2><span class="count num">${m.actions.length}</span></div>
+          ${m.actions.length === 0 ? '<p class="muted">No actions came out of this meeting.</p>' : `<div class="ledger thread">${m.actions.map((a, i) => actionRow(m, a, i)).join('')}</div>`}
         </div>
       </div>
 
@@ -354,8 +376,8 @@ function suggestionsPanel(m) {
   for (const q of s.newQuestions) rows.push(`<div class="decision-item">Question: ${esc(q)} <button type="button" class="btn btn-sm" data-action="accept-suggestion" data-kind="question" data-text="${esc(q)}">Add</button></div>`);
   return `
     <div class="notice">
-      <p><b>Gemini suggestions.</b> These came from the optional Gemini pass. Each one is checked against the transcript's speakers. Anything with a made-up owner was dropped. Add only the ones you want.</p>
-      ${rows.length === 0 ? '<p>Nothing new. Gemini agreed with the extraction above.</p>' : rows.join('')}
+      <p><b>More suggestions.</b> A second pass over the transcript found these. Each one is checked against the people in the meeting. Anything with a made-up owner was dropped. Add only the ones you want.</p>
+      ${rows.length === 0 ? '<p>Nothing new. The second pass agreed with what is already here.</p>' : rows.join('')}
       <div class="payload-actions"><button type="button" class="btn btn-sm" data-action="dismiss-suggestions">Dismiss</button></div>
     </div>`;
 }
@@ -381,7 +403,7 @@ function renderNew() {
       </button>
       <button type="button" class="method ${method === 'audio' ? 'selected' : ''}" data-action="set-method" data-value="audio">
         <h3>Upload audio or a file</h3>
-        <p>Drop a recording, a .vtt/.srt caption file, or a .txt transcript. Dictate live with the Web Speech API when the browser supports it.</p>
+        <p>Drop a recording, a .vtt/.srt caption file, or a .txt transcript. Dictate live with the microphone when the browser supports it.</p>
         <span class="method-tag">Recording</span>
       </button>
       <button type="button" class="method ${method === 'join' ? 'selected' : ''}" data-action="set-method" data-value="join">
@@ -412,14 +434,14 @@ function renderNew() {
         </div>
         <div class="field">
           <button type="button" class="btn" id="dictate-btn">Dictate with live mic</button>
-          <span class="hint" id="dictate-note" style="display:inline; margin-left:8px;">Uses the Web Speech API. Speak, and the words land in the transcript box.</span>
+          <span class="hint" id="dictate-note" style="display:inline; margin-left:8px;">Speak, and the words land in the transcript box.</span>
         </div>` : ''}
       <div class="field">
         <label for="mtranscript">Transcript</label>
         <textarea class="textarea" id="mtranscript" placeholder="Priya 09:02: Morning, everyone. …">${esc(state.newTranscript || '')}</textarea>
       </div>
       <div class="toolbar" style="margin-bottom:0;">
-        <button type="button" class="btn btn-primary" data-action="extract">Extract decisions and actions</button>
+        <button type="button" class="btn btn-primary" data-action="extract">Find decisions and actions</button>
         <button type="button" class="btn" data-action="load-sample">Try the sample meeting instead</button>
       </div>
     </div>`}
@@ -484,7 +506,7 @@ function previewPanel() {
       <p class="card-sub">${esc(p.recap)}</p>
       <dl class="kv">
         <dt>Decisions</dt><dd class="num">${p.decisions.length}</dd>
-        <dt>Action items</dt><dd class="num">${p.actions.length}${needs > 0 ? ` (${needs} need an owner or a date)` : ''}</dd>
+        <dt>What needs doing</dt><dd class="num">${p.actions.length}${needs > 0 ? ` (${needs} need an owner or a date)` : ''}</dd>
         <dt>Open questions</dt><dd class="num">${p.questions.length}</dd>
       </dl>
       <div class="payload-actions">
@@ -509,9 +531,12 @@ function wireNew() {
       onNote: (msg) => { note.textContent = msg; },
       baseText: () => box.value,
       onText: (text) => { box.value = text; state.newTranscript = text; },
-      onEnd: () => { state.newTranscript = box.value; },
+      onEnd: () => { state.newTranscript = box.value; dictateBtn.classList.remove('recording'); },
     });
-    dictateBtn.addEventListener('click', () => dictation.toggle());
+    dictateBtn.addEventListener('click', () => {
+      dictation.toggle();
+      dictateBtn.classList.toggle('recording', dictation.isListening());
+    });
   }
 }
 
@@ -525,7 +550,7 @@ async function handleFileUpload(e) {
     const text = await f.text();
     box.value = ext === 'vtt' || ext === 'srt' ? parseCaptions(text) : text;
     state.newTranscript = box.value;
-    note.textContent = `Read ${f.name} as a transcript (${box.value.split('\n').filter(Boolean).length} lines). Check the speaker names before extracting.`;
+    note.textContent = `Read ${f.name} as a transcript (${box.value.split('\n').filter(Boolean).length} lines). Check the speaker names before you continue.`;
     toast('Transcript file loaded');
     return;
   }
@@ -553,10 +578,10 @@ function renderAttention() {
     ${items.length === 0 ? `
       <div class="empty">
         <h3>Nothing needs attention</h3>
-        <p>Every open action item has an owner and a due date. New meetings land here when something is missing.</p>
+        <p>Every open action has an owner and a due date. New meetings land here when something is missing.</p>
         <a class="btn btn-primary" href="#/meetings">Back to meetings</a>
-      </div>` : `<div class="ledger">${items.map(({ meeting: m, action: a }) => `
-      <div class="ledger-item">
+      </div>` : `<div class="ledger thread">${items.map(({ meeting: m, action: a }, i) => `
+      <div class="ledger-item" style="--knot-delay:${i * 40}ms">
         <h3>${esc(a.task)}</h3>
         <p class="card-sub">${esc(m.title)}, ${esc(m.date)}, “${esc(a.source)}”</p>
         <div class="action-meta">
@@ -593,70 +618,70 @@ function renderSettings() {
     <div class="toggle-row">
       <div class="toggle-label">
         <b>Demo mode</b>
-        <span>On: syncing shows the exact request that would be sent and marks the task “ready to sync”. Nothing leaves the page. Off: the real call is attempted when a token is on file.</span>
+        <span>On: pressing send shows the exact request that would be sent and marks the task “ready to send”. Nothing leaves the page. Off: pressing send really sends it, when the details are on file.</span>
       </div>
       <button type="button" class="switch ${s.demoMode ? 'on' : ''}" data-action="toggle-demo" aria-label="Demo mode"></button>
     </div>
 
     <div class="card dest-card">
-      <div class="dest-head"><h3>Jira</h3><span class="pill ${DESTINATIONS.jira.hasToken(s) ? 'green' : ''}">${DESTINATIONS.jira.hasToken(s) ? 'Details on file' : 'Not set'}</span></div>
+      <div class="dest-head"><h3>Jira</h3><span class="pill">${DESTINATIONS.jira.hasToken(s) ? 'Details on file' : 'Not set'}</span></div>
       <p class="card-sub">Create issues in a Jira Cloud project. Needs an API token (Atlassian account → Security → API tokens) and the project key.</p>
       <div class="notice"><p>${esc(DESTINATIONS.jira.note)}</p></div>
       <div class="form-grid">
-        <div class="field"><label>Site URL</label><input class="input" data-setting="jira.site" type="url" placeholder="https://your-team.atlassian.net" value="${esc(s.jira.site)}"></div>
-        <div class="field"><label>Account email</label><input class="input" data-setting="jira.email" type="email" placeholder="you@company.com" value="${esc(s.jira.email)}"></div>
-        <div class="field"><label>API token</label><input class="input" data-setting="jira.token" type="password" value="${esc(s.jira.token)}"></div>
-        <div class="field"><label>Project key</label><input class="input" data-setting="jira.projectKey" type="text" placeholder="PROJ" value="${esc(s.jira.projectKey)}"></div>
+        <div class="field"><label for="jira-site">Site URL</label><input class="input" id="jira-site" data-setting="jira.site" type="url" placeholder="https://your-team.atlassian.net" value="${esc(s.jira.site)}"></div>
+        <div class="field"><label for="jira-email">Account email</label><input class="input" id="jira-email" data-setting="jira.email" type="email" placeholder="you@company.com" value="${esc(s.jira.email)}"></div>
+        <div class="field"><label for="jira-token">API token</label><input class="input" id="jira-token" data-setting="jira.token" type="password" value="${esc(s.jira.token)}"></div>
+        <div class="field"><label for="jira-project">Project key</label><input class="input" id="jira-project" data-setting="jira.projectKey" type="text" placeholder="PROJ" value="${esc(s.jira.projectKey)}"></div>
       </div>
-      <div class="field"><label>Assignee map: owner name to Jira account ID (one per line, “Priya: 557058:abc”)</label>
-        <textarea class="textarea" style="min-height:64px" data-setting-map="jira">${esc(Object.entries(s.jira.assigneeMap || {}).map(([k, v]) => `${k}: ${v}`).join('\n'))}</textarea>
+      <div class="field"><label for="jira-map">Assignee map: owner name to Jira account ID (one per line, “Priya: 557058:abc”)</label>
+        <textarea class="textarea" id="jira-map" style="min-height:64px" data-setting-map="jira">${esc(Object.entries(s.jira.assigneeMap || {}).map(([k, v]) => `${k}: ${v}`).join('\n'))}</textarea>
         <div class="hint">Without a mapping, issues are created unassigned. FollowThrough never guesses an account ID.</div>
       </div>
       <button type="button" class="btn" data-action="test-dest" data-dest="jira">Test connection</button>
-      <span class="muted" id="test-jira" style="font-size:13px; margin-left:8px;"></span>
+      <span class="muted" role="status" id="test-jira" style="font-size:13px; margin-left:8px;"></span>
     </div>
 
     <div class="card dest-card">
-      <div class="dest-head"><h3>Notion</h3><span class="pill ${DESTINATIONS.notion.hasToken(s) ? 'green' : ''}">${DESTINATIONS.notion.hasToken(s) ? 'Details on file' : 'Not set'}</span></div>
+      <div class="dest-head"><h3>Notion</h3><span class="pill">${DESTINATIONS.notion.hasToken(s) ? 'Details on file' : 'Not set'}</span></div>
       <p class="card-sub">Create pages in a Notion database. Needs an internal integration token and the database ID, with the integration invited to the database.</p>
       <div class="notice"><p>${esc(DESTINATIONS.notion.note)}</p></div>
       <div class="form-grid">
-        <div class="field"><label>Integration token</label><input class="input" data-setting="notion.token" type="password" value="${esc(s.notion.token)}"></div>
-        <div class="field"><label>Database ID</label><input class="input" data-setting="notion.databaseId" type="text" placeholder="32 hex characters from the database URL" value="${esc(s.notion.databaseId)}"></div>
-        <div class="field"><label>Title property</label><input class="input" data-setting="notion.titleProp" type="text" value="${esc(s.notion.titleProp)}"></div>
-        <div class="field"><label>Status property</label><input class="input" data-setting="notion.statusProp" type="text" value="${esc(s.notion.statusProp)}"></div>
-        <div class="field"><label>Status value</label><input class="input" data-setting="notion.statusValue" type="text" value="${esc(s.notion.statusValue || 'Not started')}"></div>
-        <div class="field"><label>Due date property</label><input class="input" data-setting="notion.dateProp" type="text" value="${esc(s.notion.dateProp)}"></div>
-        <div class="field"><label>Owner property (text)</label><input class="input" data-setting="notion.ownerProp" type="text" value="${esc(s.notion.ownerProp)}"></div>
+        <div class="field"><label for="notion-token">Integration token</label><input class="input" id="notion-token" data-setting="notion.token" type="password" value="${esc(s.notion.token)}"></div>
+        <div class="field"><label for="notion-db">Database ID</label><input class="input" id="notion-db" data-setting="notion.databaseId" type="text" placeholder="32 hex characters from the database URL" value="${esc(s.notion.databaseId)}"></div>
+        <div class="field"><label for="notion-title">Title property</label><input class="input" id="notion-title" data-setting="notion.titleProp" type="text" value="${esc(s.notion.titleProp)}"></div>
+        <div class="field"><label for="notion-status">Status property</label><input class="input" id="notion-status" data-setting="notion.statusProp" type="text" value="${esc(s.notion.statusProp)}"></div>
+        <div class="field"><label for="notion-status-value">Status value</label><input class="input" id="notion-status-value" data-setting="notion.statusValue" type="text" value="${esc(s.notion.statusValue || 'Not started')}"></div>
+        <div class="field"><label for="notion-date">Due date property</label><input class="input" id="notion-date" data-setting="notion.dateProp" type="text" value="${esc(s.notion.dateProp)}"></div>
+        <div class="field"><label for="notion-owner">Owner property (text)</label><input class="input" id="notion-owner" data-setting="notion.ownerProp" type="text" value="${esc(s.notion.ownerProp)}"></div>
       </div>
       <div class="hint" style="margin-bottom:12px;">Notion rejects the create when the database has no status option with exactly the value above. Set it to an option your database actually has.</div>
       <button type="button" class="btn" data-action="test-dest" data-dest="notion">Test connection</button>
-      <span class="muted" id="test-notion" style="font-size:13px; margin-left:8px;"></span>
+      <span class="muted" role="status" id="test-notion" style="font-size:13px; margin-left:8px;"></span>
     </div>
 
     <div class="card dest-card">
-      <div class="dest-head"><h3>Asana</h3><span class="pill ${DESTINATIONS.asana.hasToken(s) ? 'green' : ''}">${DESTINATIONS.asana.hasToken(s) ? 'Details on file' : 'Not set'}</span></div>
+      <div class="dest-head"><h3>Asana</h3><span class="pill">${DESTINATIONS.asana.hasToken(s) ? 'Details on file' : 'Not set'}</span></div>
       <p class="card-sub">Create tasks in an Asana project. Needs a personal access token and the project ID.</p>
       <div class="notice"><p>${esc(DESTINATIONS.asana.note)}</p></div>
       <div class="form-grid">
-        <div class="field"><label>Personal access token</label><input class="input" data-setting="asana.token" type="password" value="${esc(s.asana.token)}"></div>
-        <div class="field"><label>Project ID</label><input class="input" data-setting="asana.projectGid" type="text" placeholder="e.g. 1203456789012345" value="${esc(s.asana.projectGid)}"></div>
+        <div class="field"><label for="asana-token">Personal access token</label><input class="input" id="asana-token" data-setting="asana.token" type="password" value="${esc(s.asana.token)}"></div>
+        <div class="field"><label for="asana-project">Project ID</label><input class="input" id="asana-project" data-setting="asana.projectGid" type="text" placeholder="e.g. 1203456789012345" value="${esc(s.asana.projectGid)}"></div>
       </div>
-      <div class="field"><label>Assignee map: owner name to Asana user ID (one per line, “Priya: 12345”)</label>
-        <textarea class="textarea" style="min-height:64px" data-setting-map="asana">${esc(Object.entries(s.asana.assigneeMap || {}).map(([k, v]) => `${k}: ${v}`).join('\n'))}</textarea>
+      <div class="field"><label for="asana-map">Assignee map: owner name to Asana user ID (one per line, “Priya: 12345”)</label>
+        <textarea class="textarea" id="asana-map" style="min-height:64px" data-setting-map="asana">${esc(Object.entries(s.asana.assigneeMap || {}).map(([k, v]) => `${k}: ${v}`).join('\n'))}</textarea>
         <div class="hint">Without a mapping, tasks are created unassigned.</div>
       </div>
       <button type="button" class="btn" data-action="test-dest" data-dest="asana">Test connection</button>
-      <span class="muted" id="test-asana" style="font-size:13px; margin-left:8px;"></span>
+      <span class="muted" role="status" id="test-asana" style="font-size:13px; margin-left:8px;"></span>
     </div>
 
     <div class="card">
       <h2>Gemini (optional)</h2>
-      <p class="card-sub">A second pass over the transcript that suggests anything the rule-based extraction missed. Suggestions are checked against the transcript's speakers before they are shown.</p>
+      <p class="card-sub">A second pass over the transcript that suggests anything missed the first time. Suggestions are checked against the people in the meeting before they are shown.</p>
       <div class="field">
         <label for="gemini-key">Gemini API key</label>
         <input class="input" id="gemini-key" data-setting="geminiKey" type="password" value="${esc(s.geminiKey)}">
-        <div class="hint">From Google AI Studio. The key stays in this browser and is only used when you press “Refine with Gemini”.</div>
+        <div class="hint">From Google AI Studio. The key stays in this browser and is only used when you press “Suggest more”.</div>
       </div>
     </div>
 
@@ -743,10 +768,10 @@ async function handleSync(btn, dest) {
     a.sync = { jira: { state: 'none' }, notion: { state: 'none' }, asana: { state: 'none' } };
   }
   if ((a.sync[dest] || {}).state === 'synced') {
-    if (!confirm('This task is already synced. Send it again as a new task?')) return;
+    if (!confirm('This task is already saved. Send it again as a new task?')) return;
   }
   btn.disabled = true;
-  btn.textContent = 'Sending…';
+  btn.innerHTML = '<span class="spinner" aria-hidden="true"></span> Sending…';
   const result = await createTask(dest, a, m, settings);
   a.sync[dest] = result.demo
     ? { state: 'ready', detail: 'Demo mode. Nothing sent. The request is shown below.' }
@@ -757,7 +782,9 @@ async function handleSync(btn, dest) {
   state.payloadDest = dest;
   persist();
   renderDetail(m.id);
-  toast(result.demo ? 'Ready to sync. See the exact request below.' : result.ok ? `Created in ${DESTINATIONS[dest].name}${result.id ? ` (${result.id})` : ''}.` : `Could not create it: ${result.detail}`);
+  // The changed status fades in quietly instead of jumping.
+  document.querySelector(`[data-action-id="${a.id}"] .sync-btn[data-dest="${dest}"]`)?.classList.add('status-in');
+  toast(result.demo ? 'Ready to send. See the exact request below.' : result.ok ? `Created in ${DESTINATIONS[dest].name}${result.id ? ` (${result.id})` : ''}.` : `Could not create it: ${result.detail}`);
 }
 
 function download(filename, text, type = 'text/plain') {
@@ -773,7 +800,7 @@ function download(filename, text, type = 'text/plain') {
 function recapMarkdown(m) {
   const lines = [`# ${m.title}`, '', `Date: ${m.date}`, `People: ${m.speakers.join(', ')}`, '', m.recap, '', '## Decisions', ''];
   for (const d of m.decisions) lines.push(`- ${d.text}`);
-  lines.push('', '## Action items', '');
+  lines.push('', '## What needs doing', '');
   for (const a of m.actions) {
     lines.push(`- [${a.status === 'done' ? 'x' : ' '}] ${a.task} - ${a.owner || 'no owner'}${a.due ? `, due ${a.due}` : ', no date'}`);
   }
@@ -789,6 +816,7 @@ document.addEventListener('click', async (e) => {
   const action = el.dataset.action;
 
   if (action === 'filter') { state.filter = el.dataset.value; renderMeetings(); }
+  if (action === 'clear-search') { state.search = ''; renderMeetings(); }
   if (action === 'open-meeting') { location.hash = `#/meeting/${el.dataset.id}`; }
   if (action === 'load-sample') {
     seedSample();
@@ -841,8 +869,12 @@ document.addEventListener('click', async (e) => {
     if (!m || !a) return;
     a.status = a.status === 'done' ? 'open' : 'done';
     persist();
+    // The strike draws only on the tap that checks it off, not on
+    // every re-render of a row that was already done.
+    state.justToggled = a.status === 'done' ? a.id : null;
     if (location.hash.startsWith('#/meeting/')) renderDetail(m.id);
     else renderAttention();
+    state.justToggled = null;
   }
   if (action === 'toggle-payload') {
     const key = el.dataset.key;
@@ -867,7 +899,7 @@ document.addEventListener('click', async (e) => {
   }
   if (action === 'delete-meeting') {
     const m = meetings.find((x) => x.id === el.dataset.id);
-    if (m && confirm(`Delete “${m.title}” and its ${m.actions.length} action items?`)) {
+    if (m && confirm(`Delete “${m.title}” and its ${m.actions.length} actions?`)) {
       meetings = meetings.filter((x) => x.id !== m.id);
       persist();
       location.hash = '#/meetings';
@@ -878,7 +910,7 @@ document.addEventListener('click', async (e) => {
     const m = meetings.find((x) => x.id === el.dataset.id);
     if (!m) return;
     el.disabled = true;
-    el.textContent = 'Asking Gemini…';
+    el.textContent = 'Looking again…';
     const res = await enhanceWithGemini(m.transcript, null, m.speakers, settings.geminiKey);
     if (!res.ok) { toast(res.detail); renderDetail(m.id); return; }
     const seenD = new Set(m.decisions.map((d) => d.text.toLowerCase()));
@@ -896,8 +928,8 @@ document.addEventListener('click', async (e) => {
     const m = meetings.find((x) => x.id === state.suggestions.meetingId);
     if (!m) return;
     const kind = el.dataset.kind;
-    if (kind === 'decision') m.decisions.push({ text: el.dataset.text, speaker: null, source: 'Suggested by Gemini' });
-    if (kind === 'question') m.questions.push({ text: el.dataset.text, speaker: null, source: 'Suggested by Gemini' });
+    if (kind === 'decision') m.decisions.push({ text: el.dataset.text, speaker: null, source: 'Suggested in a second pass' });
+    if (kind === 'question') m.questions.push({ text: el.dataset.text, speaker: null, source: 'Suggested in a second pass' });
     if (kind === 'action') {
       const s = state.suggestions.newActions[Number(el.dataset.index)];
       if (s) m.actions.push(buildAcceptedAction(s, uid()));
@@ -958,7 +990,9 @@ document.addEventListener('change', (e) => {
 
 if (params.has('demo')) seedSample();
 window.addEventListener('hashchange', route);
-route();
+// The skeleton in index.html paints first; the real page replaces
+// it on the next frame, so the loading state is seen, not skipped.
+requestAnimationFrame(() => route());
 
 if (params.has('layoutcheck')) {
   const measureLayout = () => {
