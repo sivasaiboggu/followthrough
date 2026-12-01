@@ -13,8 +13,11 @@
   slow or missing network the font simply never arrives and the system
   mono stack below carries the same typewriter look. A plain @import in
   the stylesheet stalled the whole app offline, because module scripts
-  wait on pending stylesheets. -->
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caveat:wght@600&family=Courier+Prime:ital,wght@0,400;0,700;1,400&display=swap" media="print" onload="this.media='all'">
+  wait on pending stylesheets. Caveat, the script face for the margin
+  notes, is bundled locally in fonts/caveat.css, so the real face
+  renders even with no network; it is no longer on this link. -->
+<link rel="stylesheet" href="fonts/caveat.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Courier+Prime:ital,wght@0,400;0,700;1,400&display=swap" media="print" onload="this.media='all'">
 </head>
 <body>
 <a class="skip-link" href="#content">Skip to content</a>

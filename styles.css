@@ -3,12 +3,10 @@
 /* FollowThrough design tokens, per the design playbook.
  * One interface font: Courier Prime, system mono fallback when offline.
  * One script accent, for handwritten margin notes in empty
- * states only, never chrome or body copy. The font loads through a
- * non-blocking link in index.html, so the app never waits on it.
- * The font loads through a non-blocking link in index.html, so the
- * app never waits on it: a plain @import stalled the whole page on
- * a slow or missing network, because module scripts wait on pending
- * stylesheets. Offline, the system mono stack carries the same look.
+ * states only, never chrome or body copy. The face is bundled
+ * locally in fonts/caveat.css (base64 in a text file, built by
+ * scripts/bundle-fonts.mjs from @fontsource/caveat), so the real
+ * script renders even with no network.
  * One palette: manila paper, dark ink, one thread-red accent,
  * muted only for secondary text, hairlines for rules. No gradients,
  * no glass, no glows. Radius scale: 4px sheets, 2px inputs and
@@ -44,6 +42,7 @@
   --script: 'Caveat', cursive; /* handwritten margin notes only, empty states; never chrome or body copy */
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
   --knot-delay: 0ms; /* default stagger for thread knots; rows set their own */
+  --wi: 0; /* default word index for the empty-state headline rise; each word sets its own */
 }
 
 * { box-sizing: border-box; }
@@ -256,7 +255,7 @@ input::placeholder, textarea::placeholder { color: var(--muted); }
 .row-item .row-meta { display: block; color: var(--muted); font-size: 13px; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .row-counts { display: flex; gap: 12px; flex: none; align-items: center; }
 .row-count { font-size: 13px; color: var(--muted); white-space: nowrap; }
-.row-count b { color: var(--ink); font-weight: 700; }
+.row-count b { color: var(--ink); font-weight: 700; font-size: 15px; }
 
 /* pills and tags */
 .pill {
@@ -292,9 +291,27 @@ input::placeholder, textarea::placeholder { color: var(--muted); }
 /* ---------- empty states: the fresh page ---------- */
 .empty {
   border: 1px dashed var(--line-strong); border-radius: var(--radius);
-  padding: 40px 24px; text-align: center; background: var(--sheet);
+  padding: 48px 24px; text-align: center; background: var(--sheet);
 }
-.empty-scene { display: block; width: 100%; max-width: 320px; height: auto; margin: 0 auto 16px; }
+.empty-scene { display: block; width: 100%; max-width: 300px; height: auto; margin: 0 auto 16px; }
+/* The arch floats gently, 7s, 4px, transform only: the one looping
+ * motion this screen carries besides the live sending spinner, placed
+ * by the PinUI storybook-hero reference. It stops under
+ * prefers-reduced-motion, like everything else. */
+.empty-scene.arch { animation: arch-float 7s var(--ease-out) infinite alternate; }
+@keyframes arch-float {
+  from { transform: translateY(0); }
+  to { transform: translateY(-4px); }
+}
+/* The empty-state headline rises word at a time out of a mask, 400ms
+ * with a 50ms stagger, three words, done inside 500ms. The mask span
+ * carries a little bottom padding so descenders are never clipped. */
+.rise-words .w { display: inline-block; overflow: hidden; vertical-align: bottom; padding-bottom: 0.12em; margin-bottom: -0.12em; }
+.rise-words .w > span { display: inline-block; animation: word-rise 400ms var(--ease-out) both; animation-delay: calc(var(--wi, 0) * 50ms); }
+@keyframes word-rise {
+  from { transform: translateY(110%); }
+  to { transform: translateY(0); }
+}
 /* A handwritten margin note, the one place a script face belongs: the
  * empty states, where a hand would write in the margin of a fresh page. */
 .margin-note { font-family: var(--script); font-size: 20px; color: var(--accent); line-height: 1.2; margin-bottom: 4px; }
@@ -303,7 +320,7 @@ input::placeholder, textarea::placeholder { color: var(--muted); }
 
 /* ---------- meeting detail ---------- */
 .stat-row { display: grid; grid-template-columns: repeat(6, 1fr); border-top: 1px solid var(--line-strong); border-bottom: 1px solid var(--line-strong); margin-bottom: 24px; }
-.stat { padding: 12px 16px; min-width: 0; border-left: 1px solid var(--line); }
+.stat { padding: 16px 20px; min-width: 0; border-left: 1px solid var(--line); }
 .stat:first-child { border-left: 0; padding-left: 4px; }
 .stat .stat-num { font-size: 20px; font-weight: 700; line-height: 1.1; }
 .stat.attention .stat-num { color: var(--accent); }
@@ -566,7 +583,12 @@ details.help summary { font-weight: 700; font-size: 15px; cursor: pointer; }
 details.help p { font-size: 13px; color: var(--muted); margin-top: 8px; line-height: 1.6; }
 details.help code { font-family: var(--mono); font-size: 13px; background: var(--sheet-soft); padding: 0 4px; border-radius: 4px; }
 
-.footer-note { margin-top: 24px; padding-top: 16px; border-top: 1px solid var(--line-strong); font-size: 13px; color: var(--muted); line-height: 1.6; }
+/* The footer note is the one footer chrome this app has, so it
+ * carries the antique sepia editorial treatment: a sepia ground, a
+ * double rule on top, and room around the words, like a colophon at
+ * the foot of a notebook page. Muted text on the sepia ground is
+ * 4.54:1, still past 4.5:1. */
+.footer-note { margin-top: 24px; padding: 16px; border-top: 3px double var(--line-strong); background: var(--sheet-soft); font-size: 13px; color: var(--muted); line-height: 1.6; }
 
 /* Hover styles only where the pointer can really hover. On touch, a
  * tap would leave the hover state stuck until the next tap, so these
@@ -631,4 +653,5 @@ details.help code { font-family: var(--mono); font-size: 13px; background: var(-
     animation-iteration-count: 1 !important;
   }
   .spinner { animation: none; border-top-color: var(--line-strong); }
+  .empty-scene.arch, .rise-words .w > span { animation: none; }
 }

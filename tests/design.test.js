@@ -13,6 +13,7 @@ const ROOT = path.dirname(fileURLToPath(import.meta.url)) + '/..';
 const css = fs.readFileSync(path.join(ROOT, 'styles.css'), 'utf8');
 const app = fs.readFileSync(path.join(ROOT, 'src/app.js'), 'utf8');
 const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
+const fontsCss = fs.readFileSync(path.join(ROOT, 'fonts/caveat.css'), 'utf8');
 
 test('every var(--…) used in styles.css is defined in :root', () => {
   const rootBlock = css.match(/:root\s*\{([^}]*)\}/s);
@@ -65,9 +66,14 @@ test('type system: Courier Prime for the interface, Caveat only for handwritten 
   assert.match(css, /--font:\s*'Courier Prime'/);
   assert.match(html, /family=Courier\+Prime/);
   assert.match(html, /media="print" onload="this\.media='all'"/);
-  // The script face loads on the same non-blocking link and is used
-  // in exactly one rule, the margin note in empty states.
-  assert.match(html, /family=Caveat:wght@600/);
+  // The script face is bundled locally in fonts/caveat.css, not
+  // fetched from Google Fonts, so the real Caveat renders with no
+  // network instead of the system cursive fallback.
+  assert.match(html, /href="fonts\/caveat\.css"/);
+  assert.doesNotMatch(html, /family=Caveat/);
+  assert.match(fontsCss, /@font-face\s*\{[^}]*font-family: 'Caveat'/);
+  assert.match(fontsCss, /font-weight: 600/);
+  assert.match(fontsCss, /data:font\/woff2;base64,/);
   assert.match(css, /--script:\s*'Caveat', cursive/);
   assert.equal(css.match(/Caveat/g).length, 1, 'Caveat must appear once in styles.css, in the --script token');
   assert.match(css, /\.margin-note\s*\{[^}]*font-family: var\(--script\)/);
@@ -162,4 +168,45 @@ test('empty-state scene stays inside the scene: sage and rose nowhere else', () 
 
 test('motion curve matches the unslop token', () => {
   assert.match(css, /--ease-out: cubic-bezier\(0\.22, 1, 0\.36, 1\)/);
+});
+
+test('empty states carry one framed arch: lamplit room, notebook, thread, pressed flower', () => {
+  assert.ok(app.includes('class="empty-scene arch"'), 'scene is not the arch');
+  assert.ok(app.includes('arch-clip'), 'arch clip is missing');
+  assert.ok(app.includes('M144,76 L176,76'), 'lamp shade is missing from the arch room');
+  assert.ok(app.includes('M72,240'), 'red thread is missing from the arch room');
+  assert.ok(app.includes('function riseWords('), 'no word-rise helper for the empty headlines');
+  assert.ok(app.includes(`riseWords('No meetings yet')`), 'meetings empty headline does not rise word at a time');
+  assert.ok(app.includes(`riseWords('Nothing needs attention')`), 'attention empty headline does not rise word at a time');
+  for (const hex of ['#7A8A6A', '#CE8A8A', '#C19A5B']) {
+    assert.ok(app.includes(hex), `${hex} is missing from the scene in src/app.js`);
+  }
+  assert.doesNotMatch(css, /#7A8A6A|#CE8A8A|#C19A5B/);
+});
+
+test('empty headline rises word at a time, arch floats gently, both stop under reduced motion', () => {
+  assert.match(css, /animation: word-rise 400ms var\(--ease-out\)/);
+  assert.match(css, /animation-delay: calc\(var\(--wi, 0\) \* 50ms\)/);
+  assert.match(css, /@keyframes word-rise\s*\{[^}]*transform: translateY\(110%\)/);
+  assert.match(css, /animation: arch-float 7s var\(--ease-out\) infinite alternate/);
+  assert.match(css, /@keyframes arch-float\s*\{[^}]*transform: translateY\(0\)/);
+  assert.match(css, /\.empty-scene\.arch, \.rise-words \.w > span \{ animation: none; \}/);
+});
+
+test('meeting figures read like a tally: 15px bold numerals in the row counts, air in the stat row', () => {
+  assert.match(css, /\.row-count b \{[^}]*font-size: 15px/);
+  assert.match(css, /\.stat \{[^}]*padding: 16px 20px/);
+  assert.ok(css.includes('.stat .stat-num { font-size: 20px;'), 'stat number is not the 20px heading size');
+});
+
+test('meeting dates read in words on the page heads, not as ISO', () => {
+  assert.ok(app.includes('function humanDate(iso)'), 'no humanDate helper in src/app.js');
+  assert.ok(app.includes('humanDate(m.date)'), 'detail sub does not use the human date');
+  assert.doesNotMatch(app, /\$\{esc\(m\.date\)\}, \$\{esc\(m\.speakers/);
+});
+
+test('footer note carries the sepia editorial treatment', () => {
+  assert.match(css, /\.footer-note \{[^}]*background: var\(--sheet-soft\)/);
+  assert.match(css, /\.footer-note \{[^}]*border-top: 3px double var\(--line-strong\)/);
+  assert.match(css, /\.footer-note \{[^}]*padding: 16px/);
 });

@@ -155,35 +155,54 @@ function dateBlock(iso) {
 
 // ---------- meetings list ----------
 
-// The fresh page scene for empty states, drawn in code: an open
-// notebook page, a red thread across the lower half, and a pressed
-// cosmos flower kept between the pages. Flat fills only, no gradients.
-// The sage and rose live only inside this scene, never in the chrome.
+// The fresh page scene for empty states, drawn in code: one tall arch
+// framing a small lamplit room, with the open notebook on its desk, a
+// red thread across the desk with a knot, and a pressed cosmos flower
+// kept between the pages. Flat fills only, no gradients. The sage,
+// rose and ochre live only inside this scene, never in the chrome.
+// The arch floats gently by CSS; the headline rises word at a time.
 function emptyScene() {
-  return `<svg class="empty-scene" viewBox="0 0 320 148" role="img" aria-label="An open notebook page with a red thread and a pressed cosmos flower" focusable="false">
-  <rect x="28" y="14" width="126" height="120" rx="2" fill="#FCF9EF" stroke="#E0D6BE"/>
-  <rect x="166" y="14" width="126" height="120" rx="2" fill="#FCF9EF" stroke="#E0D6BE"/>
-  <line x1="160" y1="14" x2="160" y2="134" stroke="#C6B892"/>
-  <line x1="40" y1="20" x2="40" y2="128" stroke="#A83226" stroke-width="2"/>
-  <g stroke="#E0D6BE"><line x1="52" y1="44" x2="142" y2="44"/><line x1="52" y1="64" x2="142" y2="64"/><line x1="52" y1="84" x2="142" y2="84"/><line x1="52" y1="104" x2="142" y2="104"/></g>
-  <g stroke="#E0D6BE"><line x1="178" y1="44" x2="280" y2="44"/><line x1="178" y1="64" x2="280" y2="64"/></g>
-  <g transform="translate(229,62) rotate(-18)">
-    <path d="M0,6 C-2,20 4,32 2,46" fill="none" stroke="#7A8A6A" stroke-width="2"/>
-    <ellipse cx="-7" cy="24" rx="8" ry="4" fill="#7A8A6A" transform="rotate(-35 -7 24)"/>
-    <ellipse cx="9" cy="34" rx="8" ry="4" fill="#7A8A6A" transform="rotate(35 9 34)"/>
-    <g fill="#CE8A8A">
-      <ellipse cx="0" cy="-12" rx="6" ry="11"/>
-      <ellipse cx="0" cy="-12" rx="6" ry="11" transform="rotate(60)"/>
-      <ellipse cx="0" cy="-12" rx="6" ry="11" transform="rotate(120)"/>
-      <ellipse cx="0" cy="-12" rx="6" ry="11" transform="rotate(180)"/>
-      <ellipse cx="0" cy="-12" rx="6" ry="11" transform="rotate(240)"/>
-      <ellipse cx="0" cy="-12" rx="6" ry="11" transform="rotate(300)"/>
+  return `<svg class="empty-scene arch" viewBox="0 0 320 300" role="img" aria-label="A tall arched window over a lamplit room, with an open notebook page, a red thread and a pressed cosmos flower" focusable="false">
+  <defs>
+    <clipPath id="arch-clip"><path d="M44,292 L44,136 A116,116 0 0 1 276,136 L276,292 Z"/></clipPath>
+  </defs>
+  <circle cx="20" cy="64" r="2" fill="#C19A5B"/>
+  <circle cx="300" cy="88" r="2" fill="#C19A5B"/>
+  <circle cx="296" cy="196" r="2" fill="#C19A5B"/>
+  <circle cx="24" cy="180" r="2" fill="#C19A5B"/>
+  <path d="M44,292 L44,136 A116,116 0 0 1 276,136 L276,292 Z" fill="#FCF9EF" stroke="#C6B892" stroke-width="2"/>
+  <g clip-path="url(#arch-clip)">
+    <circle cx="160" cy="104" r="56" fill="#C19A5B" opacity="0.25"/>
+    <line x1="160" y1="28" x2="160" y2="76" stroke="#453E33" stroke-width="2"/>
+    <path d="M144,76 L176,76 L184,94 L136,94 Z" fill="#A83226"/>
+    <circle cx="160" cy="100" r="6" fill="#C19A5B"/>
+    <rect x="64" y="212" width="192" height="8" fill="#EFE7D0"/>
+    <rect x="112" y="172" width="46" height="40" rx="2" fill="#FCF9EF" stroke="#E0D6BE"/>
+    <rect x="162" y="172" width="46" height="40" rx="2" fill="#FCF9EF" stroke="#E0D6BE"/>
+    <line x1="160" y1="172" x2="160" y2="212" stroke="#C6B892"/>
+    <line x1="120" y1="178" x2="120" y2="206" stroke="#A83226" stroke-width="2"/>
+    <g stroke="#E0D6BE"><line x1="130" y1="184" x2="150" y2="184"/><line x1="130" y1="196" x2="150" y2="196"/></g>
+    <g transform="translate(185,190)">
+      <path d="M0,2 C-1,8 2,14 1,20" fill="none" stroke="#7A8A6A" stroke-width="2"/>
+      <g fill="#CE8A8A">
+        <ellipse cx="0" cy="-6" rx="3" ry="6"/>
+        <ellipse cx="0" cy="-6" rx="3" ry="6" transform="rotate(72)"/>
+        <ellipse cx="0" cy="-6" rx="3" ry="6" transform="rotate(144)"/>
+        <ellipse cx="0" cy="-6" rx="3" ry="6" transform="rotate(216)"/>
+        <ellipse cx="0" cy="-6" rx="3" ry="6" transform="rotate(288)"/>
+      </g>
+      <circle r="2" fill="#C19A5B"/>
     </g>
-    <circle r="4" fill="#C19A5B"/>
+    <path d="M72,240 C110,226 150,244 188,230 C216,221 236,230 250,224" fill="none" stroke="#A83226" stroke-width="2"/>
+    <circle cx="250" cy="224" r="3" fill="#A83226"/>
   </g>
-  <path d="M176,122 C210,100 244,120 282,98" fill="none" stroke="#A83226" stroke-width="2"/>
-  <circle cx="282" cy="98" r="3" fill="#A83226"/>
 </svg>`;
+}
+
+// The empty-state headline, split so each word rises out of its mask
+// in turn. Three words at most, so the whole rise finishes in 500ms.
+function riseWords(text) {
+  return `<span class="rise-words">${text.split(' ').map((w, i) => `<span class="w" style="--wi:${i}"><span>${esc(w)}</span></span>`).join(' ')}</span>`;
 }
 
 function renderMeetings() {
@@ -220,7 +239,7 @@ function renderMeetings() {
     ${list.length === 0 ? `
       <div class="empty">
         ${meetings.length === 0 ? `${emptyScene()}<div class="margin-note">a fresh page</div>` : ''}
-        <h3>${meetings.length === 0 ? 'No meetings yet' : 'Nothing matches that filter'}</h3>
+        <h3>${meetings.length === 0 ? riseWords('No meetings yet') : 'Nothing matches that filter'}</h3>
         <p>${meetings.length === 0
           ? 'Paste a transcript, upload a recording, or try the sample meeting. FollowThrough pulls out the decisions, the action items, and the open questions, and nothing gets forgotten.'
           : q ? `Nothing matches “${esc(state.search.trim())}”. Try a different filter, or clear the search.` : 'Try a different filter, or clear the search.'}</p>
@@ -331,6 +350,18 @@ function filedStamp(iso) {
   return `Filed ${day} ${month} ${year}`;
 }
 
+// A meeting date in words, "20 Nov 2026", for the page heads: the
+// detail sub and the attention ledger used to print the ISO date next
+// to a human one, so one screen showed the same day two ways.
+function humanDate(iso) {
+  const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  const parts = String(iso || '').split('-');
+  const day = Number(parts[2]) || '';
+  const month = months[(Number(parts[1]) || 1) - 1] || '';
+  const year = parts[0] || '';
+  return `${day} ${month} ${year}`;
+}
+
 function renderDetail(id) {
   const m = meetings.find((x) => x.id === id);
   if (!m) { location.hash = '#/meetings'; return; }
@@ -340,7 +371,7 @@ function renderDetail(id) {
     <div class="page-head">
       <div>
         <h1>${esc(m.title)}</h1>
-        <p class="sub num">${esc(m.date)}, ${esc(m.speakers.join(', ') || 'No speakers')}</p>
+        <p class="sub num">${esc(humanDate(m.date))}, ${esc(m.speakers.join(', ') || 'No speakers')}</p>
         <span class="file-stamp">${esc(filedStamp(m.date))}</span>
       </div>
       <div class="page-actions">
@@ -609,13 +640,13 @@ function renderAttention() {
       <div class="empty">
         ${emptyScene()}
         <div class="margin-note">all caught up</div>
-        <h3>Nothing needs attention</h3>
+        <h3>${riseWords('Nothing needs attention')}</h3>
         <p>Every open action has an owner and a due date. New meetings land here when something is missing.</p>
         <a class="btn btn-primary" href="#/meetings">Back to meetings</a>
       </div>` : `<div class="ledger thread">${items.map(({ meeting: m, action: a }, i) => `
       <div class="ledger-item" style="--knot-delay:${i * 40}ms">
         <h3>${esc(a.task)}</h3>
-        <p class="card-sub">${esc(m.title)}, ${esc(m.date)}, “${esc(a.source)}”</p>
+        <p class="card-sub">${esc(m.title)}, ${esc(humanDate(m.date))}, “${esc(a.source)}”</p>
         <div class="action-meta">
           <span class="owner-chip ${a.owner ? '' : 'needs'}">
             <span class="avatar">${a.owner ? esc(initials(a.owner)) : '?'}</span>
