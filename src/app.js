@@ -155,6 +155,37 @@ function dateBlock(iso) {
 
 // ---------- meetings list ----------
 
+// The fresh page scene for empty states, drawn in code: an open
+// notebook page, a red thread across the lower half, and a pressed
+// cosmos flower kept between the pages. Flat fills only, no gradients.
+// The sage and rose live only inside this scene, never in the chrome.
+function emptyScene() {
+  return `<svg class="empty-scene" viewBox="0 0 320 148" role="img" aria-label="An open notebook page with a red thread and a pressed cosmos flower" focusable="false">
+  <rect x="28" y="14" width="126" height="120" rx="2" fill="#FCF9EF" stroke="#E0D6BE"/>
+  <rect x="166" y="14" width="126" height="120" rx="2" fill="#FCF9EF" stroke="#E0D6BE"/>
+  <line x1="160" y1="14" x2="160" y2="134" stroke="#C6B892"/>
+  <line x1="40" y1="20" x2="40" y2="128" stroke="#A83226" stroke-width="2"/>
+  <g stroke="#E0D6BE"><line x1="52" y1="44" x2="142" y2="44"/><line x1="52" y1="64" x2="142" y2="64"/><line x1="52" y1="84" x2="142" y2="84"/><line x1="52" y1="104" x2="142" y2="104"/></g>
+  <g stroke="#E0D6BE"><line x1="178" y1="44" x2="280" y2="44"/><line x1="178" y1="64" x2="280" y2="64"/></g>
+  <g transform="translate(229,62) rotate(-18)">
+    <path d="M0,6 C-2,20 4,32 2,46" fill="none" stroke="#7A8A6A" stroke-width="2"/>
+    <ellipse cx="-7" cy="24" rx="8" ry="4" fill="#7A8A6A" transform="rotate(-35 -7 24)"/>
+    <ellipse cx="9" cy="34" rx="8" ry="4" fill="#7A8A6A" transform="rotate(35 9 34)"/>
+    <g fill="#CE8A8A">
+      <ellipse cx="0" cy="-12" rx="6" ry="11"/>
+      <ellipse cx="0" cy="-12" rx="6" ry="11" transform="rotate(60)"/>
+      <ellipse cx="0" cy="-12" rx="6" ry="11" transform="rotate(120)"/>
+      <ellipse cx="0" cy="-12" rx="6" ry="11" transform="rotate(180)"/>
+      <ellipse cx="0" cy="-12" rx="6" ry="11" transform="rotate(240)"/>
+      <ellipse cx="0" cy="-12" rx="6" ry="11" transform="rotate(300)"/>
+    </g>
+    <circle r="4" fill="#C19A5B"/>
+  </g>
+  <path d="M176,122 C210,100 244,120 282,98" fill="none" stroke="#A83226" stroke-width="2"/>
+  <circle cx="282" cy="98" r="3" fill="#A83226"/>
+</svg>`;
+}
+
 function renderMeetings() {
   setActiveNav('meetings');
   const q = state.search.trim().toLowerCase();
@@ -181,13 +212,14 @@ function renderMeetings() {
     </div>
     <div class="toolbar">
       <label class="search">
-        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#78716c" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
         <input id="search" type="search" placeholder="Search meetings" value="${esc(state.search)}" aria-label="Search meetings">
       </label>
       ${filters}
     </div>
     ${list.length === 0 ? `
       <div class="empty">
+        ${meetings.length === 0 ? `${emptyScene()}<div class="margin-note">a fresh page</div>` : ''}
         <h3>${meetings.length === 0 ? 'No meetings yet' : 'Nothing matches that filter'}</h3>
         <p>${meetings.length === 0
           ? 'Paste a transcript, upload a recording, or try the sample meeting. FollowThrough pulls out the decisions, the action items, and the open questions, and nothing gets forgotten.'
@@ -241,23 +273,21 @@ function actionRow(m, a, index = 0) {
   return `
   <div class="action-row ${a.status === 'done' ? 'done' : ''} ${needs && a.status !== 'done' ? 'needs' : ''}" data-action-id="${a.id}" style="--knot-delay:${index * 40}ms">
     <button type="button" class="check ${a.status === 'done' ? 'on' : ''}" data-action="toggle-action" data-meeting="${m.id}" data-id="${a.id}" aria-label="Mark ${a.status === 'done' ? 'open' : 'done'}">
-      ${a.status === 'done' ? '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>' : ''}
+      ${a.status === 'done' ? '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>' : ''}
     </button>
     <div class="action-body">
       <div class="action-task${a.id === state.justToggled ? ' draw' : ''}">${esc(a.task)}</div>
       <div class="action-meta">
-        <span class="owner-chip">
+        <span class="owner-chip ${a.owner ? '' : 'needs'}">
           <span class="avatar">${a.owner ? esc(initials(a.owner)) : '?'}</span>
           <select data-action="set-owner" data-meeting="${m.id}" data-id="${a.id}" aria-label="Owner">${ownerOptions}</select>
         </span>
-        <span class="date-chip">
+        <span class="date-chip ${a.due ? '' : 'needs'}">
           <input type="date" value="${a.due || ''}" data-action="set-due" data-meeting="${m.id}" data-id="${a.id}" aria-label="Due date">
           ${a.due ? `<span class="num">${esc(a.dueLabel || a.due)}</span>` : '<span>Needs date</span>'}
         </span>
-        ${a.needsOwner ? '<span class="pill needs">Needs owner</span>' : ''}
-        ${a.needsDate ? '<span class="pill needs">Needs date</span>' : ''}
       </div>
-      <div class="action-meta" style="margin-top: 10px;">
+      <div class="action-meta" style="margin-top: 8px;">
         <span class="sync-box">
           ${['jira', 'notion', 'asana'].map((d) => syncPill(d, (a.sync || {})[d])).join('')}
         </span>
@@ -328,12 +358,12 @@ function renderDetail(id) {
       <div class="stat"><div class="stat-num num">${m.actions.filter((a) => a.status === 'done').length}</div><div class="stat-label">Done</div></div>
       <div class="stat"><div class="stat-num num">${m.questions.length}</div><div class="stat-label">Open questions</div></div>
       <div class="stat"><div class="stat-num num">${syncedCount(m)}</div><div class="stat-label">Sent</div></div>
-      <div class="stat"><div class="stat-num num">${needs}</div><div class="stat-label">Need attention</div></div>
+      <div class="stat ${needs > 0 ? 'attention' : ''}"><div class="stat-num num">${needs}</div><div class="stat-label">Need attention</div></div>
     </div>
 
     <div class="card recap">
       <h2>Recap</h2>
-      <p style="font-size:14.5px; line-height:1.6;">${esc(m.recap)}</p>
+      <p>${esc(m.recap)}</p>
     </div>
 
     <div class="detail-layout">
@@ -577,6 +607,8 @@ function renderAttention() {
     </div>
     ${items.length === 0 ? `
       <div class="empty">
+        ${emptyScene()}
+        <div class="margin-note">all caught up</div>
         <h3>Nothing needs attention</h3>
         <p>Every open action has an owner and a due date. New meetings land here when something is missing.</p>
         <a class="btn btn-primary" href="#/meetings">Back to meetings</a>
@@ -585,14 +617,14 @@ function renderAttention() {
         <h3>${esc(a.task)}</h3>
         <p class="card-sub">${esc(m.title)}, ${esc(m.date)}, “${esc(a.source)}”</p>
         <div class="action-meta">
-          <span class="owner-chip">
+          <span class="owner-chip ${a.owner ? '' : 'needs'}">
             <span class="avatar">${a.owner ? esc(initials(a.owner)) : '?'}</span>
             <select data-action="set-owner" data-meeting="${m.id}" data-id="${a.id}" aria-label="Owner">
               <option value="">No owner yet</option>
               ${ownerChoices(m, a.owner).map((s) => `<option value="${esc(s)}" ${a.owner === s ? 'selected' : ''}>${esc(s)}</option>`).join('')}
             </select>
           </span>
-          <span class="date-chip">
+          <span class="date-chip ${a.due ? '' : 'needs'}">
             <input type="date" value="${a.due || ''}" data-action="set-due" data-meeting="${m.id}" data-id="${a.id}" aria-label="Due date">
             ${a.due ? `<span class="num">${esc(a.dueLabel || a.due)}</span>` : '<span>Needs date</span>'}
           </span>

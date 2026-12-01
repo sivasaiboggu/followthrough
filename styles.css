@@ -1,7 +1,10 @@
-/* Hallmark stamp: followthrough wave 4 notebook redesign, 1 Dec 2026. */
-/* Critique: wave 3 read as an archive of folders. This pass makes it a notebook kept open on the table: manila paper, dark ink, one red thread, Courier Prime, a margin line down the page, actions crossed out with the thread. Waivers: Hallmark F7 only (one shared control recipe, deliberate); full list in docs/redesign/wave4/README.md. */
+/* Hallmark stamp: followthrough wave 5 notebook redesign, 1 Dec 2026. */
+/* Critique: wave 4 read as a notebook, but the date was printed twice on every action, the method cards were three equal boxes, and the empty states were bare text. Wave 5 keeps the notebook and deepens it: one human date per action, a wider first method, a pressed flower scene and a handwritten margin note where a page is fresh. Waivers: Hallmark F7 only (one shared control recipe, deliberate); full list in docs/redesign/wave4/README.md and docs/redesign/wave5/README.md. */
 /* FollowThrough design tokens, per the design playbook.
- * One font: Courier Prime, system mono fallback when offline.
+ * One interface font: Courier Prime, system mono fallback when offline.
+ * One script accent, for handwritten margin notes in empty
+ * states only, never chrome or body copy. The font loads through a
+ * non-blocking link in index.html, so the app never waits on it.
  * The font loads through a non-blocking link in index.html, so the
  * app never waits on it: a plain @import stalled the whole page on
  * a slow or missing network, because module scripts wait on pending
@@ -38,7 +41,8 @@
   --radius-sm: 2px;
   --font: 'Courier Prime', 'Courier New', ui-monospace, Menlo, Consolas, monospace;
   --mono: 'Courier Prime', 'Courier New', ui-monospace, Menlo, Consolas, monospace;
-  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --script: 'Caveat', cursive; /* handwritten margin notes only, empty states; never chrome or body copy */
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
   --knot-delay: 0ms; /* default stagger for thread knots; rows set their own */
 }
 
@@ -56,7 +60,7 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
-h1, h2, h3, h4 { margin: 0; font-weight: 700; letter-spacing: -0.01em; text-wrap: balance; overflow-wrap: break-word; min-width: 0; }
+h1, h2, h3, h4 { margin: 0; font-weight: 700; letter-spacing: 0; text-wrap: balance; overflow-wrap: break-word; min-width: 0; }
 p { margin: 0; }
 a { color: var(--accent); text-decoration: none; }
 a:hover { text-decoration: underline; }
@@ -102,14 +106,15 @@ input::placeholder, textarea::placeholder { color: var(--muted); }
   display: flex; align-items: center; justify-content: center;
   flex: none;
 }
-.brand-name { font-size: 20px; font-weight: 700; letter-spacing: -0.01em; }
+.brand-name { font-size: 20px; font-weight: 700; letter-spacing: 0; }
 .brand-tag { font-size: 13px; color: var(--ink-soft); line-height: 1.2; }
 
-.nav { display: flex; flex-direction: column; gap: 12px; }
+.nav { display: flex; flex-direction: column; gap: 4px; }
 .nav-label {
   font-size: 13px; font-weight: 700; color: var(--ink-soft);
-  padding: 0 8px; margin: 8px 0 0;
+  padding: 0 8px; margin: 20px 0 4px;
 }
+.nav-label:first-child { margin-top: 0; }
 .nav-item {
   display: flex; align-items: center; gap: 8px;
   padding: 8px; border-radius: var(--radius-sm);
@@ -169,7 +174,7 @@ input::placeholder, textarea::placeholder { color: var(--muted); }
 
 /* ---------- header ---------- */
 .page-head { display: flex; align-items: flex-start; gap: 16px; margin-bottom: 24px; flex-wrap: wrap; }
-.page-head h1 { font-size: 24px; line-height: 1.2; letter-spacing: -0.02em; }
+.page-head h1 { font-size: 24px; line-height: 1.2; letter-spacing: 0; }
 .page-head .sub { color: var(--muted); margin-top: 4px; font-size: 15px; }
 .page-actions { margin-left: auto; display: flex; gap: 8px; flex-wrap: wrap; }
 /* Filed stamp: the date, marked on the record. One stamp, detail only. */
@@ -270,6 +275,7 @@ input::placeholder, textarea::placeholder { color: var(--muted); }
   display: flex; align-items: center; gap: 8px;
   border: 1px solid var(--line-strong); border-radius: var(--radius-sm);
   background: var(--sheet); padding: 0 8px; height: 36px; flex: 1; min-width: 200px; max-width: 360px;
+  color: var(--muted);
   transition: border-color 120ms var(--ease-out), box-shadow 120ms var(--ease-out);
 }
 .search:focus-within { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
@@ -283,11 +289,15 @@ input::placeholder, textarea::placeholder { color: var(--muted); }
 .chip:active { transform: scale(0.97); }
 .chip.active { background: var(--ink); color: var(--on-accent); border-color: var(--ink); }
 
-/* ---------- empty states ---------- */
+/* ---------- empty states: the fresh page ---------- */
 .empty {
   border: 1px dashed var(--line-strong); border-radius: var(--radius);
   padding: 40px 24px; text-align: center; background: var(--sheet);
 }
+.empty-scene { display: block; width: 100%; max-width: 320px; height: auto; margin: 0 auto 16px; }
+/* A handwritten margin note, the one place a script face belongs: the
+ * empty states, where a hand would write in the margin of a fresh page. */
+.margin-note { font-family: var(--script); font-size: 20px; color: var(--accent); line-height: 1.2; margin-bottom: 4px; }
 .empty h3 { font-size: 20px; margin-bottom: 8px; }
 .empty p { color: var(--muted); font-size: 15px; max-width: 440px; margin: 0 auto 16px; }
 
@@ -296,6 +306,7 @@ input::placeholder, textarea::placeholder { color: var(--muted); }
 .stat { padding: 12px 16px; min-width: 0; border-left: 1px solid var(--line); }
 .stat:first-child { border-left: 0; padding-left: 4px; }
 .stat .stat-num { font-size: 20px; font-weight: 700; line-height: 1.1; }
+.stat.attention .stat-num { color: var(--accent); }
 .stat .stat-label { font-size: 13px; color: var(--muted); margin-top: 2px; }
 
 .detail-layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0 24px; align-items: start; }
@@ -397,7 +408,21 @@ input::placeholder, textarea::placeholder { color: var(--muted); }
   font-size: 13px; font-weight: 700; padding: 4px 8px; border-radius: 999px;
   border: 1px solid var(--line-strong); background: var(--sheet); color: var(--ink-soft);
 }
-.owner-chip select, .date-chip input { border: 0; background: none; outline: none; font-size: 13px; font-weight: 700; color: inherit; padding: 0; }
+.owner-chip select { border: 0; background: none; outline: none; font-size: 13px; font-weight: 700; color: inherit; padding: 0; }
+/* The date chip shows one human date, never two. The native date input
+ * sits invisible over the whole chip, so tapping the chip opens the
+ * picker, while the label beside it is the only date the eye reads.
+ * Keyboard focus lands on the chip through :focus-within. */
+.date-chip { position: relative; }
+.date-chip input {
+  position: absolute; inset: 0; width: 100%; height: 100%;
+  border: 0; background: none; outline: none; padding: 0;
+  opacity: 0; cursor: pointer;
+}
+.date-chip:focus-within { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+/* A chip with nothing set yet carries the red, so the missing owner or
+ * date reads at a glance without a second pill saying the same thing. */
+.owner-chip.needs, .date-chip.needs { background: var(--accent-soft); border-color: var(--accent-line); color: var(--accent); }
 .avatar {
   width: 22px; height: 22px; border-radius: 50%; background: var(--ink);
   color: var(--on-accent); font-size: 13px; font-weight: 700;
@@ -453,14 +478,17 @@ input::placeholder, textarea::placeholder { color: var(--muted); }
 .turn .turn-time { font-size: 13px; color: var(--muted); font-family: var(--mono); }
 
 /* ---------- method cards (new meeting) ---------- */
-.method-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-bottom: 24px; }
+/* The first method is the usual way in, so it takes the wider column.
+ * Three equal cards with the same shape read as a template. */
+.method-grid { display: grid; grid-template-columns: 1.5fr 1fr 1fr; gap: 12px; margin-bottom: 24px; }
 .method {
   border: 1px solid var(--line); border-radius: var(--radius);
   background: var(--sheet); padding: 16px; text-align: left;
   display: flex; flex-direction: column; gap: 8px;
   position: relative;
-  transition: border-color 120ms var(--ease-out), background-color 120ms var(--ease-out);
+  transition: border-color 120ms var(--ease-out), background-color 120ms var(--ease-out), transform 120ms var(--ease-out);
 }
+.method:active { transform: scale(0.98); }
 /* The chosen method is marked with the thread red border only. */
 .method.selected { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
 .method h3 { font-size: 15px; display: flex; align-items: center; gap: 8px; }
@@ -538,7 +566,7 @@ details.help summary { font-weight: 700; font-size: 15px; cursor: pointer; }
 details.help p { font-size: 13px; color: var(--muted); margin-top: 8px; line-height: 1.6; }
 details.help code { font-family: var(--mono); font-size: 13px; background: var(--sheet-soft); padding: 0 4px; border-radius: 4px; }
 
-.footer-note { margin-top: 32px; padding-top: 16px; border-top: 1px solid var(--line-strong); font-size: 13px; color: var(--muted); line-height: 1.6; }
+.footer-note { margin-top: 24px; padding-top: 16px; border-top: 1px solid var(--line-strong); font-size: 13px; color: var(--muted); line-height: 1.6; }
 
 /* Hover styles only where the pointer can really hover. On touch, a
  * tap would leave the hover state stuck until the next tap, so these

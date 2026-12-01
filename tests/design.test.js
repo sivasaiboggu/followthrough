@@ -61,10 +61,17 @@ test('palette is the brief palette: manila paper, dark ink, one red thread', () 
   assert.doesNotMatch(app, /pill amber/);
 });
 
-test('one typeface: Courier Prime, loaded non-blocking', () => {
+test('type system: Courier Prime for the interface, Caveat only for handwritten margin notes', () => {
   assert.match(css, /--font:\s*'Courier Prime'/);
   assert.match(html, /family=Courier\+Prime/);
   assert.match(html, /media="print" onload="this\.media='all'"/);
+  // The script face loads on the same non-blocking link and is used
+  // in exactly one rule, the margin note in empty states.
+  assert.match(html, /family=Caveat:wght@600/);
+  assert.match(css, /--script:\s*'Caveat', cursive/);
+  assert.equal(css.match(/Caveat/g).length, 1, 'Caveat must appear once in styles.css, in the --script token');
+  assert.match(css, /\.margin-note\s*\{[^}]*font-family: var\(--script\)/);
+  assert.equal(app.match(/margin-note/g).length, 2, 'margin notes belong in the two empty states only');
 });
 
 test('no em-dash in the files wave 4 wrote', () => {
@@ -118,4 +125,41 @@ test('type scale is four sizes: display 24, heading 20, body 15, small 13', () =
   assert.deepEqual([...sizes].sort((a, b) => a - b), ['13', '15', '16', '20', '24']);
   assert.ok(css.includes('.page-head h1 { font-size: 24px;'), 'h1 is not the 24px display size');
   assert.ok(css.includes('.stat .stat-num { font-size: 20px;'), 'stat number is not the 20px heading size');
+});
+
+test('no negative letter spacing on headings or the brand', () => {
+  assert.doesNotMatch(css, /letter-spacing:\s*-/);
+});
+
+test('nav rhythm: rows gap 4px, section labels 24 above and 8 below', () => {
+  assert.match(css, /\.nav\s*\{[^}]*gap: 4px/);
+  assert.match(css, /\.nav-label\s*\{[^}]*margin: 20px 0 4px/);
+  assert.match(css, /\.nav-label:first-child\s*\{[^}]*margin-top: 0/);
+});
+
+test('one human date per action: no duplicate date text, no repeated needs pills', () => {
+  // The native date input sits invisible over the chip, so the label
+  // beside it is the only date the eye reads.
+  assert.match(css, /\.date-chip input\s*\{[^}]*position: absolute; inset: 0/);
+  assert.match(css, /\.date-chip input\s*\{[^}]*opacity: 0/);
+  assert.match(css, /\.date-chip:focus-within/);
+  // The missing owner or date reads on the chip itself, not in a
+  // second pill repeating the same words.
+  assert.doesNotMatch(app, /pill needs">Needs date/);
+  assert.doesNotMatch(app, /pill needs">Needs owner/);
+  assert.ok(app.includes('owner-chip ${a.owner'), 'owner chip does not carry its own needs state');
+  assert.ok(app.includes('date-chip ${a.due'), 'date chip does not carry its own needs state');
+});
+
+test('empty-state scene stays inside the scene: sage and rose nowhere else', () => {
+  assert.doesNotMatch(css, /#7A8A6A|#CE8A8A|#C19A5B/);
+  assert.ok(app.includes('function emptyScene()'), 'no empty-state scene helper in src/app.js');
+  for (const hex of ['#7A8A6A', '#CE8A8A', '#C19A5B']) {
+    assert.ok(app.includes(hex), `${hex} is missing from the scene in src/app.js`);
+  }
+  assert.equal(app.match(/emptyScene\(\)/g).length, 3, 'scene helper must be defined once and used in the two empty states');
+});
+
+test('motion curve matches the unslop token', () => {
+  assert.match(css, /--ease-out: cubic-bezier\(0\.22, 1, 0\.36, 1\)/);
 });
