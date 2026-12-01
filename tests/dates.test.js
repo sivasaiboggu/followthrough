@@ -1,7 +1,7 @@
 // Relative-date resolution: every case the extractor can meet.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { findDuePhrase, nextWeekday, endOfWeek, nextWeekMonday, formatDue } from '../src/dates.js';
+import { findDuePhrase, nextWeekday, endOfWeek, nextWeekMonday, formatDue, isValidISODate } from '../src/dates.js';
 
 const FRI = '2026-11-20'; // Friday
 const WED = '2026-11-18'; // Wednesday
@@ -67,4 +67,44 @@ test('formatDue', () => {
   assert.equal(formatDue('2026-11-20'), 'Fri 20 Nov');
   assert.equal(formatDue('2026-11-23'), 'Mon 23 Nov');
   assert.equal(formatDue('2026-11-25'), 'Wed 25 Nov');
+});
+
+test('findDuePhrase: month dates roll to next year when before the meeting', () => {
+  assert.equal(findDuePhrase('by 5 Jan', '2026-12-15').date, '2027-01-05');
+  assert.equal(findDuePhrase('by 25 Nov', '2026-12-15').date, '2027-11-25');
+  assert.equal(findDuePhrase('by 15 Dec', '2026-12-15').date, '2026-12-15');
+  assert.equal(findDuePhrase('by 20 Dec', '2026-12-15').date, '2026-12-20');
+});
+
+test('findDuePhrase: impossible dates are rejected, not normalised', () => {
+  assert.equal(findDuePhrase('by 30 Feb', FRI), null);
+  assert.equal(findDuePhrase('by 99 Nov', FRI), null);
+  assert.equal(findDuePhrase('by 0 Nov', FRI), null);
+  assert.equal(findDuePhrase('by 31 Apr', FRI), null);
+  assert.equal(findDuePhrase('by 29 Feb', FRI), null);
+  assert.equal(findDuePhrase('by 29 Feb', '2028-02-10').date, '2028-02-29');
+  assert.equal(findDuePhrase('by 31 Jan', FRI).date, '2027-01-31');
+});
+
+test('findDuePhrase: a bare weekday is a due date, like bare today', () => {
+  assert.equal(findDuePhrase("I'll send it Friday", FRI).date, '2026-11-20');
+  assert.equal(findDuePhrase("I'll send it Monday", FRI).date, '2026-11-23');
+  const found = findDuePhrase("I'll send it Friday", FRI);
+  assert.equal("I'll send it Friday".slice(found.span[0], found.span[1]), 'Friday');
+});
+
+test('findDuePhrase: "in N weeks" accepts digits as well as words', () => {
+  assert.equal(findDuePhrase('send it in 2 weeks', FRI).date, '2026-12-04');
+  assert.equal(findDuePhrase('send it in 3 weeks', FRI).date, '2026-12-11');
+  assert.equal(findDuePhrase('send it in 1 week', FRI).date, '2026-11-27');
+});
+
+test('isValidISODate: real dates only', () => {
+  assert.equal(isValidISODate('2026-02-28'), true);
+  assert.equal(isValidISODate('2028-02-29'), true);
+  assert.equal(isValidISODate('2026-02-30'), false);
+  assert.equal(isValidISODate('2026-13-01'), false);
+  assert.equal(isValidISODate('2026-11-00'), false);
+  assert.equal(isValidISODate('2026-11-5'), false);
+  assert.equal(isValidISODate('not-a-date'), false);
 });

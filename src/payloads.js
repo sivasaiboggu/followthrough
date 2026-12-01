@@ -61,9 +61,12 @@ export function buildNotionPayload(action, meeting, settings) {
   const sourceProp = n.sourceProp || 'Source';
   const properties = {
     [titleProp]: { title: [{ text: { content: action.task } }] },
-    [statusProp]: { select: { name: 'Not started' } },
+    // The status option is a setting, not a guess: Notion rejects the
+    // create when the database has no option with exactly this name,
+    // so the user sets the value their database actually uses.
+    [statusProp]: { select: { name: n.statusValue || 'Not started' } },
     [ownerProp]: { rich_text: [{ text: { content: action.owner || 'Unassigned' } }] },
-    [sourceProp]: { rich_text: [{ text: { content: `${meeting.title} — ${meeting.date}` } }] },
+    [sourceProp]: { rich_text: [{ text: { content: `${meeting.title}, ${meeting.date}` } }] },
   };
   if (action.due) properties[dateProp] = { date: { start: action.due } };
   return {

@@ -21,7 +21,7 @@ import { findDuePhrase } from './dates.js';
 export function parseTranscript(text) {
   const turns = [];
   const speakers = [];
-  const lineRe = /^(?:\[?(\d{1,2}:\d{2})\]?\s+)?([A-Z][A-Za-z'’.-]*(?:\s+[A-Z][A-Za-z'’.-]*)?)(?:\s+(\d{1,2}:\d{2}))?\s*[:—–-]\s+(.*)$/;
+  const lineRe = /^(?:\[?(\d{1,2}:\d{2})\]?\s+)?([A-Za-z][A-Za-z'’.-]+(?:\s+[A-Z][A-Za-z'’.-]*)*)(?:\s+(\d{1,2}:\d{2}))?\s*[:—–-]\s+(.*)$/;
   for (const raw of text.split('\n')) {
     const line = raw.trim();
     if (!line) continue;
@@ -40,8 +40,16 @@ export function parseTranscript(text) {
 }
 
 function splitSentences(text) {
+  // A dot between digits is a decimal or a version ("v2.0"), and the
+  // dots in "Dr.", "e.g." and "U.S." end no sentence either. Hide
+  // those dots before splitting, then put them back, so a commitment
+  // and its date stay in one sentence.
+  const DOT = '';
+  const protectedText = text
+    .replace(/(\d)\.(\d)/g, `$1${DOT}$2`)
+    .replace(/\b(?:Dr|Mr|Mrs|Ms|St|Sr|Jr|Prof|Capt|Lt|Col|Gen|Sgt|Rev|Hon|e\.g|i\.e|U\.S|U\.K|Ph\.D|M\.D)\./gi, (m) => m.replace(/\./g, DOT));
   // Split on sentence ends, keeping the terminator so "?" survives.
-  const parts = text.match(/[^.!?]+[.!?]+["')\]]*\s*|[^.!?]+$/g) || [];
+  const parts = protectedText.match(/[^.!?]+[.!?]+["')\]]*\s*|[^.!?]+$/g) || [];
   const out = [];
   for (const part of parts) {
     // One spoken sentence can hold two commitments:
@@ -50,14 +58,14 @@ function splitSentences(text) {
     // and date.
     const clauses = part.split(/,\s+and\s+(?=I(?:'ll| will| am going to| can)\b)/i);
     for (const clause of clauses) {
-      const s = clause.trim();
+      const s = clause.replaceAll(DOT, '.').trim();
       if (s) out.push(s);
     }
   }
   return out;
 }
 
-const LEAD_INS = /^(?:okay|ok|yeah|yes|right|so|and|but|well|anyway|also)\s+/i;
+const LEAD_INS = /^(?:okay|ok|yeah|yes|right|so|and|but|well|anyway|also),?\s+/i;
 
 function stripLeadIn(s) {
   let out = s;
@@ -72,8 +80,8 @@ function stripLeadIn(s) {
 const DECISION_RE = /\b(we decided|we agreed|we settled on|decision:|let'?s go with|we'?ll go with|we'?ve decided|decided to|agreed to|final call)\b/i;
 
 const FIRST_PERSON_RE = /^(?:i'?ll|i will|i'?m going to|i'?m gonna|i can|let me|i'?ll take|i'?ll own)\b/i;
-const NAMED_COMMIT_RE = /^([A-Z][A-Za-z'’.-]+(?:\s+[A-Z][A-Za-z'’.-]*)?)\s+(?:will|is going to|to)\b/;
-const ADDRESSED_RE = /^([A-Z][A-Za-z'’.-]+(?:\s+[A-Z][A-Za-z'’.-]*)?)[,.]\s*(?:can|could|would)\s+you\b/i;
+const NAMED_COMMIT_RE = /^([A-Za-z][A-Za-z'’.-]+(?:\s+[A-Z][A-Za-z'’.-]*)*)\s+(?:will|is going to|to)\b/;
+const ADDRESSED_RE = /^([A-Za-z][A-Za-z'’.-]+(?:\s+[A-Z][A-Za-z'’.-]*)*)[,.]\s*(?:can|could|would)\s+you\b/i;
 const REQUEST_RE = /\b(?:can|could|would)\s+you\b/i;
 const SOMEONE_RE = /\b(?:can|could)\s+(?:someone|anyone)\b/i;
 const NEED_RE = /^(?:we need to|someone needs to|we should|we have to)\b/i;
@@ -110,9 +118,19 @@ export function extractMeeting(parsed, meetingDate) {
   const people = [...parsed.speakers];
   for (const turn of parsed.turns) {
     for (const sentence of splitSentences(turn.text)) {
+      // A lead-in ("Well, Arjun will…") hides the name the same way it
+      // hides the commitment, so strip it before looking for people.
+      const stripped = stripLeadIn(sentence);
       for (const re of [NAMED_COMMIT_RE, ADDRESSED_RE]) {
-        const m = sentence.match(re);
+        const m = stripped.match(re);
         if (m && !people.includes(m[1])) people.push(m[1]);
+      }
+      // A decision that hands someone a job names them too, even
+      // though the sentence starts with "We decided…".
+      const handover = decisionCommitment(stripped);
+      if (handover) {
+        const hm = handover.match(NAMED_COMMIT_RE);
+        if (hm && !people.includes(hm[1])) people.push(hm[1]);
       }
     }
   }
@@ -123,7 +141,9 @@ export function extractMeeting(parsed, meetingDate) {
       if (!clean) continue;
 
       // Decisions first: a sentence that settles something is a
-      // decision, not an action.
+      // decision. When it also hands someone a job ("decided to have
+      // Arjun send…"), the action is tracked as well. Deciding
+      // something is no reason to lose the work.
       if (DECISION_RE.test(clean)) {
         const text = clean.replace(/[.!?]+$/, '').trim();
         const key = `d:${text.toLowerCase()}`;
@@ -131,40 +151,13 @@ export function extractMeeting(parsed, meetingDate) {
           seen.add(key);
           decisions.push({ text, speaker: turn.speaker, source: sentence.trim() });
         }
+        const handover = decisionCommitment(clean);
+        if (handover) tryAddAction(handover, turn, people, seen, actions, meetingDate, sentence.trim());
         continue;
       }
 
       // Action items.
-      const action = matchAction(clean, turn, people);
-      if (action) {
-        const due = findDuePhrase(clean, meetingDate);
-        let task = cleanTask(clean);
-        if (due) {
-          // Strip the date phrase from the task wording.
-          const [start, end] = due.span;
-          const before = clean.slice(0, start);
-          const after = clean.slice(end);
-          task = cleanTask(`${before} ${after}`.replace(/\s+/g, ' ').trim());
-          // "by EOD tomorrow" leaves a dangling "by" — cleanTask's
-          // leading-strip does not cover it; drop a trailing preposition.
-          task = task.replace(/\s+(by|before|on)$/i, '');
-        }
-        if (!task) continue;
-        const key = `a:${(action.owner || '')}:${task.toLowerCase()}`;
-        if (seen.has(key)) continue;
-        seen.add(key);
-        actions.push({
-          task,
-          owner: action.owner,
-          needsOwner: !action.owner,
-          due: due ? due.date : null,
-          dueLabel: due ? due.label : null,
-          needsDate: !due,
-          speaker: turn.speaker,
-          source: sentence.trim(),
-        });
-        continue;
-      }
+      if (tryAddAction(clean, turn, people, seen, actions, meetingDate, sentence.trim())) continue;
 
       // Open questions: a sentence ending in "?" that is not an action
       // request (those are handled above).
@@ -181,7 +174,70 @@ export function extractMeeting(parsed, meetingDate) {
     }
   }
 
-  return { decisions, actions, questions };
+  return { decisions, actions, questions, people };
+}
+
+// The commitment hidden inside a decision sentence, as a sentence the
+// action matcher understands, or null when the decision hands nobody
+// a job. "We decided to have Arjun send the report by Friday" becomes
+// "Arjun will send the report by Friday"; "we decided that Arjun will
+// send it" is found the same way.
+function decisionCommitment(clean) {
+  const handover = clean.match(/\b(?:decided|agreed)\s+to\s+have\s+(.+)$/i);
+  if (handover) {
+    const named = handover[1].match(/^([A-Za-z][A-Za-z'’.-]+(?:\s+[A-Z][A-Za-z'’.-]*)*)\s+(.+)$/);
+    if (named) return `${named[1]} will ${named[2]}`;
+    return null;
+  }
+  const named = clean.match(/([A-Za-z][A-Za-z'’.-]+(?:\s+[A-Z][A-Za-z'’.-]*)*)\s+(?:will|is going to)\s+.+$/);
+  if (named) return named[0];
+  return null;
+}
+
+// Match one sentence as an action and add it. Returns true when an
+// action was added (or was already recorded).
+function tryAddAction(sentence, turn, people, seen, actions, meetingDate, source) {
+  const action = matchAction(sentence, turn, people);
+  if (!action) return false;
+  const due = findDuePhrase(sentence, meetingDate);
+  let task = cleanTask(sentence);
+  if (due) {
+    // Strip the date phrase from the task wording.
+    const [start, end] = due.span;
+    const before = sentence.slice(0, start);
+    const after = sentence.slice(end);
+    task = cleanTask(`${before} ${after}`.replace(/\s+/g, ' ').trim());
+    // "by EOD tomorrow" leaves a dangling "by" — cleanTask's
+    // leading-strip does not cover it; drop a trailing preposition.
+    task = task.replace(/\s+(by|before|on)$/i, '');
+  }
+  if (!task) return false;
+  const key = `a:${(action.owner || '')}:${task.toLowerCase()}`;
+  if (seen.has(key)) return true;
+  seen.add(key);
+  actions.push({
+    task,
+    owner: action.owner,
+    needsOwner: !action.owner,
+    due: due ? due.date : null,
+    dueLabel: due ? due.label : null,
+    needsDate: !due,
+    speaker: turn.speaker,
+    source,
+  });
+  return true;
+}
+
+// Owner names for a dropdown: everyone the meeting named, plus the
+// speakers, plus the owner already on the action, so an owner who
+// never spoke can still be picked again.
+export function ownerChoices(meeting, currentOwner) {
+  const names = [];
+  for (const name of [...(meeting.people || []), ...(meeting.speakers || [])]) {
+    if (name && !names.includes(name)) names.push(name);
+  }
+  if (currentOwner && !names.includes(currentOwner)) names.push(currentOwner);
+  return names;
 }
 
 function matchAction(sentence, turn, people) {

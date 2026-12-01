@@ -6,6 +6,8 @@
 // - nothing is sent anywhere unless the user pasted a key in Settings.
 // The key lives in localStorage only.
 
+import { isValidISODate, formatDue } from './dates.js';
+
 // Gemini 2.0 Flash was shut down on 1 Jun 2026 — its endpoint now
 // 404s for everyone, so "Refine with Gemini" was dead. 3.8 Flash is
 // the current stable Flash model Google recommends; the request sends
@@ -14,7 +16,7 @@
 // instead of by a user pressing the button.
 export const GEMINI_MODEL = 'gemini-3.8-flash';
 
-export async function enhanceWithGemini(transcriptText, base, speakers, apiKey, fetchFn = fetch) {
+export async function enhanceWithGemini(transcriptText, base, speakers, apiKey, fetchFn = fetch, { timeoutMs = 15000 } = {}) {
   if (!apiKey) return { ok: false, detail: 'Add a Gemini API key in Settings first.' };
   const prompt = [
     'You are cleaning up meeting notes. Read the transcript below and return JSON only, no other text:',
@@ -23,6 +25,8 @@ export async function enhanceWithGemini(transcriptText, base, speakers, apiKey, 
     '',
     transcriptText,
   ].join('\n');
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
   try {
     const res = await fetchFn(
       `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent?key=${encodeURIComponent(apiKey)}`,
@@ -30,8 +34,10 @@ export async function enhanceWithGemini(transcriptText, base, speakers, apiKey, 
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }] }),
+        signal: controller.signal,
       },
     );
+    clearTimeout(timer);
     if (!res.ok) {
       return { ok: false, detail: `Gemini answered ${res.status}. Check the key in Settings.` };
     }
@@ -51,12 +57,30 @@ export async function enhanceWithGemini(transcriptText, base, speakers, apiKey, 
         .map((a) => ({
           task: a.task.trim(),
           owner: a.owner && speakers.includes(a.owner) ? a.owner : null,
-          due: /^\d{4}-\d{2}-\d{2}$/.test(a.due || '') ? a.due : null,
+          due: isValidISODate(a.due || '') ? a.due : null,
         })),
       questions: (parsed.questions || []).filter((q) => typeof q === 'string' && q.trim()),
     };
     return { ok: true, ...clean };
-  } catch {
+  } catch (err) {
+    clearTimeout(timer);
+    if (err && err.name === 'AbortError') {
+      return { ok: false, detail: 'Gemini took too long to answer. The rule-based extraction below is unchanged. Try again.' };
+    }
     return { ok: false, detail: 'The request to Gemini failed. Check the connection and the key in Settings.' };
   }
+}
+
+// An accepted Gemini suggestion becomes an action item, with its due
+// label in the same "Fri 20 Nov" form as every other action.
+export function buildAcceptedAction(suggestion, id) {
+  return {
+    id, task: suggestion.task, owner: suggestion.owner || null,
+    needsOwner: !suggestion.owner,
+    due: suggestion.due || null,
+    dueLabel: suggestion.due ? formatDue(suggestion.due) : null,
+    needsDate: !suggestion.due,
+    speaker: null, source: 'Suggested by Gemini', status: 'open',
+    sync: { jira: { state: 'none' }, notion: { state: 'none' }, asana: { state: 'none' } },
+  };
 }

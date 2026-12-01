@@ -93,6 +93,10 @@ const SHOTS = [
   ['meetings-mobile', 'index.html?demo=1', 390, true],
   ['meeting-detail-mobile', 'index.html?demo=1#/meeting/sample-standup', 390, true],
   ['new-meeting-mobile', 'index.html?demo=1#/new', 390, true],
+  ['meetings-1440', 'index.html?demo=1', 1440, false],
+  ['meeting-detail-1440', 'index.html?demo=1#/meeting/sample-standup', 1440, false],
+  ['meetings-768', 'index.html?demo=1', 768, false],
+  ['meeting-detail-768', 'index.html?demo=1#/meeting/sample-standup', 768, false],
 ];
 
 async function main() {

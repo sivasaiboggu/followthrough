@@ -25,6 +25,35 @@ export function addDays(date, n) {
   return d;
 }
 
+// Real-calendar validation: Date.UTC rolls out-of-range values
+// forward ("30 Feb" becomes 2 Mar), so a day is only real when the
+// month holds that many days.
+export function daysInMonth(year, month) {
+  return new Date(Date.UTC(year, month + 1, 0)).getUTCDate();
+}
+
+export function isValidDateParts(year, month, day) {
+  return Number.isInteger(month) && month >= 0 && month <= 11
+    && Number.isInteger(day) && day >= 1 && day <= daysInMonth(year, month);
+}
+
+// "YYYY-MM-DD" that names a real calendar day.
+export function isValidISODate(iso) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso || '');
+  if (!m) return false;
+  return isValidDateParts(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+}
+
+// A month/day in the meeting year, rolled to next year when the date
+// already passed. Returns null when the day is not real in that month.
+function monthDayDate(from, month, day) {
+  const year = from.getUTCFullYear();
+  if (!isValidDateParts(year, month, day)) return null;
+  let d = new Date(Date.UTC(year, month, day));
+  if (d < from) d = new Date(Date.UTC(year + 1, month, day));
+  return d;
+}
+
 // Next occurrence of `weekday` (0 = Sunday) on or after `from`.
 export function nextWeekday(from, weekday) {
   const delta = (weekday - from.getUTCDay() + 7) % 7;
@@ -65,13 +94,13 @@ export function findDuePhrase(sentence, meetingISO) {
   // "by 25 Nov" / "by Nov 25" / "25 November"
   m = lower.match(new RegExp(`\\b(?:by\\s+)?(\\d{1,2})\\s+(${MONTH_NAMES})\\b`));
   if (m) {
-    const d = new Date(Date.UTC(from.getUTCFullYear(), MONTHS[m[2]], Number(m[1])));
-    return { date: toISO(d), label: formatDue(toISO(d)), span: [m.index, m.index + m[0].length] };
+    const d = monthDayDate(from, MONTHS[m[2]], Number(m[1]));
+    if (d) return { date: toISO(d), label: formatDue(toISO(d)), span: [m.index, m.index + m[0].length] };
   }
   m = lower.match(new RegExp(`\\b(?:by\\s+)?(${MONTH_NAMES})\\s+(\\d{1,2})\\b`));
   if (m) {
-    const d = new Date(Date.UTC(from.getUTCFullYear(), MONTHS[m[1]], Number(m[2])));
-    return { date: toISO(d), label: formatDue(toISO(d)), span: [m.index, m.index + m[0].length] };
+    const d = monthDayDate(from, MONTHS[m[1]], Number(m[2]));
+    if (d) return { date: toISO(d), label: formatDue(toISO(d)), span: [m.index, m.index + m[0].length] };
   }
 
   // "by end of week" / "end of the week"
@@ -88,10 +117,10 @@ export function findDuePhrase(sentence, meetingISO) {
     return { date: toISO(d), label: formatDue(toISO(d)), span: [m.index, m.index + m[0].length] };
   }
 
-  // "in two weeks" / "in a week"
-  m = lower.match(/\bin (a|two|three) weeks?\b/);
+  // "in two weeks" / "in a week" / "in 2 weeks"
+  m = lower.match(/\bin (a|two|three|\d+) weeks?\b/);
   if (m) {
-    const n = m[1] === 'a' ? 7 : m[1] === 'two' ? 14 : 21;
+    const n = m[1] === 'a' ? 7 : m[1] === 'two' ? 14 : m[1] === 'three' ? 21 : Number(m[1]) * 7;
     const d = addDays(from, n);
     return { date: toISO(d), label: formatDue(toISO(d)), span: [m.index, m.index + m[0].length] };
   }
@@ -122,6 +151,10 @@ export function findDuePhrase(sentence, meetingISO) {
 
   // Bare "today" / "tomorrow" (e.g. "pick this up today").
   m = lower.match(/\b(today|tomorrow)\b/);
+  if (m) return resolveDayWord(m[1], from, m);
+
+  // Bare weekday (e.g. "send it Friday"), like bare today/tomorrow.
+  m = lower.match(new RegExp(`\\b(${WEEKDAYS.join('|')})\\b`));
   if (m) return resolveDayWord(m[1], from, m);
 
   return null;

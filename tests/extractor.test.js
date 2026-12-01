@@ -2,7 +2,7 @@
 // the words said, decisions kept apart from questions.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { parseTranscript, extractMeeting, buildRecap } from '../src/extractor.js';
+import { parseTranscript, extractMeeting, buildRecap, ownerChoices } from '../src/extractor.js';
 import { SAMPLE_MEETING } from '../src/sample.js';
 
 const DATE = '2026-11-20';
@@ -146,6 +146,103 @@ test('sample standup: full extraction', () => {
   assert.equal(byTask('Update the changelog once the fix ships').needsDate, true);
   assert.equal(byTask('Post the recap in the channel').due, '2026-11-20');
   assert.equal(ex.actions.filter((a) => a.needsOwner || a.needsDate).length, 5);
+});
+
+test('a decimal or version number does not split the sentence or lose the date', () => {
+  const { actions } = extract("Priya: I'll ship v2.0 by Friday.");
+  assert.equal(actions.length, 1);
+  assert.equal(actions[0].task, 'Ship v2.0');
+  assert.equal(actions[0].due, '2026-11-20');
+});
+
+test('abbreviations do not split the sentence', () => {
+  const { actions } = extract("Priya: I'll ask the U.S. team about it by Friday.");
+  assert.equal(actions.length, 1);
+  assert.equal(actions[0].task, 'Ask the U.S. team about it');
+  assert.equal(actions[0].due, '2026-11-20');
+});
+
+test('a named commitment after "Dr." keeps the full name and date', () => {
+  const { actions } = extract('Priya: Dr. Rao will send the notes by Friday.');
+  assert.equal(actions.length, 1);
+  assert.equal(actions[0].owner, 'Dr. Rao');
+  assert.equal(actions[0].task, 'Send the notes');
+  assert.equal(actions[0].due, '2026-11-20');
+});
+
+test('a lead-in followed by a comma does not hide the commitment', () => {
+  const a = extract("Priya: So, I'll send the update by Friday.").actions;
+  assert.equal(a.length, 1);
+  assert.equal(a[0].owner, 'Priya');
+  assert.equal(a[0].due, '2026-11-20');
+  const b = extract('Priya: Well, Arjun will send the report by Friday.').actions;
+  assert.equal(b.length, 1);
+  assert.equal(b[0].owner, 'Arjun');
+  assert.equal(b[0].due, '2026-11-20');
+  const c = extract("Priya: OK, I'll send it Friday.").actions;
+  assert.equal(c.length, 1);
+  assert.equal(c[0].due, '2026-11-20');
+});
+
+test('a decision that hands someone a job also creates the action', () => {
+  const ex = extract('Priya: We decided to have Arjun send the report by Friday.');
+  assert.equal(ex.decisions.length, 1);
+  assert.equal(ex.actions.length, 1);
+  assert.equal(ex.actions[0].owner, 'Arjun');
+  assert.equal(ex.actions[0].task, 'Send the report');
+  assert.equal(ex.actions[0].due, '2026-11-20');
+  const agreed = extract('Priya: We agreed to have Meera send the mockups by Monday.');
+  assert.equal(agreed.decisions.length, 1);
+  assert.equal(agreed.actions.length, 1);
+  assert.equal(agreed.actions[0].owner, 'Meera');
+  assert.equal(agreed.actions[0].due, '2026-11-23');
+});
+
+test('a decision with no handover stays a decision only', () => {
+  const ex = extract('Priya: We decided to keep the old pricing page.');
+  assert.equal(ex.decisions.length, 1);
+  assert.equal(ex.actions.length, 0);
+});
+
+test('a bare weekday is a due date, not part of the task', () => {
+  const { actions } = extract("Priya: I'll send it Friday.");
+  assert.equal(actions.length, 1);
+  assert.equal(actions[0].task, 'Send it');
+  assert.equal(actions[0].due, '2026-11-20');
+  assert.equal(actions[0].needsDate, false);
+});
+
+test('parseTranscript: three-word names and lowercase names are speakers', () => {
+  const a = parseTranscript("Mary Jane Watson: I'll send the notes by Friday.");
+  assert.deepEqual(a.speakers, ['Mary Jane Watson']);
+  assert.equal(a.turns[0].speaker, 'Mary Jane Watson');
+  const b = parseTranscript("priya: I'll send the notes by Friday.");
+  assert.deepEqual(b.speakers, ['priya']);
+  assert.equal(b.turns[0].speaker, 'priya');
+});
+
+test('a three-word or lowercase speaker still owns their commitment', () => {
+  const a = extract("Mary Jane Watson: I'll send the notes by Friday.");
+  assert.equal(a.actions.length, 1);
+  assert.equal(a.actions[0].owner, 'Mary Jane Watson');
+  assert.equal(a.actions[0].due, '2026-11-20');
+  const b = extract("priya: I'll send the notes by Friday.");
+  assert.equal(b.actions.length, 1);
+  assert.equal(b.actions[0].owner, 'priya');
+});
+
+test('extractMeeting keeps the named people, including owners who never spoke', () => {
+  const ex = extract('Priya: Arjun will send the investor update by 25 Nov.');
+  assert.ok(ex.people.includes('Priya'));
+  assert.ok(ex.people.includes('Arjun'));
+  assert.equal(ex.actions[0].owner, 'Arjun');
+});
+
+test('ownerChoices lists speakers, named people, and the current owner', () => {
+  const meeting = { speakers: ['Priya'], people: ['Priya', 'Arjun'] };
+  assert.deepEqual(ownerChoices(meeting, 'Arjun'), ['Priya', 'Arjun']);
+  assert.deepEqual(ownerChoices(meeting, 'Meera'), ['Priya', 'Arjun', 'Meera']);
+  assert.deepEqual(ownerChoices({ speakers: ['Priya'] }, null), ['Priya']);
 });
 
 test('buildRecap: counts and first decision only, nothing invented', () => {

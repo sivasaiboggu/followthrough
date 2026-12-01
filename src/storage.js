@@ -13,7 +13,7 @@ export function defaultSettings() {
     jira: { site: '', email: '', token: '', projectKey: '', assigneeMap: {} },
     notion: {
       token: '', databaseId: '',
-      titleProp: 'Name', statusProp: 'Status', dateProp: 'Due date',
+      titleProp: 'Name', statusProp: 'Status', statusValue: 'Not started', dateProp: 'Due date',
       ownerProp: 'Owner', sourceProp: 'Source',
     },
     asana: { token: '', projectGid: '', assigneeMap: {} },
@@ -42,11 +42,45 @@ function writeJSON(key, value) {
 
 export function loadMeetings() {
   const list = readJSON(MEETINGS_KEY, []);
-  return Array.isArray(list) ? list : [];
+  if (!Array.isArray(list)) return [];
+  return list.map(normaliseMeeting).filter((m) => m !== null);
 }
 
 export function saveMeetings(meetings) {
   writeJSON(MEETINGS_KEY, meetings);
+}
+
+// Repair one stored or imported meeting in place of crashing on it:
+// missing lists become empty, a missing per-action sync object becomes
+// "none" for every destination, and people fall back to the speakers.
+// Returns null for an entry that is not a meeting at all, so the
+// caller skips it instead of rendering nothing.
+export function normaliseMeeting(m) {
+  if (!m || typeof m !== 'object' || typeof m.id !== 'string' || !m.id) return null;
+  const out = { ...m };
+  for (const key of ['actions', 'speakers', 'turns', 'decisions', 'questions']) {
+    if (!Array.isArray(out[key])) out[key] = [];
+  }
+  if (typeof out.title !== 'string' || !out.title) out.title = 'Untitled meeting';
+  if (typeof out.date !== 'string') out.date = '';
+  if (!Array.isArray(out.people)) out.people = [...out.speakers];
+  out.actions = out.actions
+    .filter((a) => a && typeof a === 'object')
+    .map((a) => ({ ...a, sync: normaliseSync(a.sync) }));
+  return out;
+}
+
+const DESTS = ['jira', 'notion', 'asana'];
+
+function normaliseSync(sync) {
+  const out = {};
+  for (const dest of DESTS) {
+    const entry = sync && typeof sync === 'object' ? sync[dest] : null;
+    out[dest] = entry && typeof entry === 'object' && typeof entry.state === 'string'
+      ? entry
+      : { state: 'none' };
+  }
+  return out;
 }
 
 export function loadSettings() {
@@ -75,5 +109,5 @@ export function importData(text) {
   if (!parsed || parsed.app !== 'followthrough' || !Array.isArray(parsed.meetings)) {
     throw new Error('That file is not a FollowThrough export.');
   }
-  return { meetings: parsed.meetings, settings: parsed.settings || defaultSettings() };
+  return { meetings: parsed.meetings.map(normaliseMeeting).filter((m) => m !== null), settings: parsed.settings || defaultSettings() };
 }

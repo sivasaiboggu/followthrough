@@ -122,6 +122,16 @@ test('buildCurl: a task with an apostrophe produces a cURL the shell parses back
   assert.match(JSON.stringify(parsed.fields.description), /she'd call O'Brien/);
 });
 
+test('Notion: the status value comes from settings, defaulting to "Not started"', () => {
+  const custom = buildNotionPayload(ACTION, MEETING, {
+    ...SETTINGS,
+    notion: { ...SETTINGS.notion, statusValue: 'In progress' },
+  });
+  assert.equal(custom.body.properties.Status.select.name, 'In progress');
+  const fallback = buildNotionPayload(ACTION, MEETING, SETTINGS);
+  assert.equal(fallback.body.properties.Status.select.name, 'Not started');
+});
+
 test('maskedHeaders hides the secret, keeps the rest', () => {
   const out = maskedHeaders({ Authorization: 'Bearer secret_abc', 'Content-Type': 'application/json' });
   assert.equal(out.Authorization, '••••••••');

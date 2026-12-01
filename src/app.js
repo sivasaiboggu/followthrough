@@ -3,11 +3,15 @@
 // needs-attention list, and settings. Every control does what it says;
 // nothing here is a placeholder.
 
-import { parseTranscript, extractMeeting, buildRecap } from './extractor.js';
+import { parseTranscript, extractMeeting, buildRecap, ownerChoices } from './extractor.js';
 import { parseCaptions } from './captions.js';
 import { buildPayload, buildCurl, maskedHeaders } from './payloads.js';
 import { testConnection, createTask, DESTINATIONS } from './sync.js';
-import { enhanceWithGemini } from './gemini.js';
+import { enhanceWithGemini, buildAcceptedAction } from './gemini.js';
+import { buildJoinRequest, latestJoinToken, describeJoinRequest } from './join.js';
+import { createDictation } from './dictation.js';
+import { copyText } from './clipboard.js';
+import { wireAudioElement } from './audio.js';
 import { loadMeetings, saveMeetings, loadSettings, saveSettings, exportData, importData } from './storage.js';
 import { SAMPLE_MEETING } from './sample.js';
 
@@ -71,6 +75,7 @@ function buildMeeting(title, date, transcriptText) {
     title: title.trim() || 'Untitled meeting',
     date,
     speakers: parsed.speakers,
+    people: extracted.people,
     turns: parsed.turns,
     transcript: transcriptText,
     decisions: extracted.decisions,
@@ -105,7 +110,12 @@ function route() {
 }
 
 function setActiveNav(view) {
-  document.querySelectorAll('.nav-item').forEach((b) => b.classList.toggle('active', b.dataset.view === view));
+  document.querySelectorAll('.nav-item').forEach((b) => {
+    const on = b.dataset.view === view;
+    b.classList.toggle('active', on);
+    if (on) b.setAttribute('aria-current', 'page');
+    else b.removeAttribute('aria-current');
+  });
   const n = attentionItems().length;
   const badge = $('#attention-count');
   badge.textContent = String(n);
@@ -116,11 +126,20 @@ function setActiveNav(view) {
 function renderDestList() {
   const rows = Object.entries(DESTINATIONS).map(([key, def]) => {
     const configured = def.hasToken(settings);
-    const dot = configured ? (settings.demoMode ? 'demo' : 'on') : 'off';
     const label = configured ? (settings.demoMode ? 'Demo' : 'Connected') : 'Not set';
-    return `<div class="dest-row"><span class="dest-dot ${dot}"></span>${def.name}<span class="dest-state">${label}</span></div>`;
+    return `<div class="dest-row">${def.name}<span class="dest-state">${label}</span></div>`;
   }).join('');
   $('#dest-list').innerHTML = rows;
+}
+
+// The ledger date block for a meeting row: day number over the
+// short month, from the YYYY-MM-DD date.
+function dateBlock(iso) {
+  const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  const parts = String(iso || '').split('-');
+  const day = Number(parts[2]) || '';
+  const month = months[(Number(parts[1]) || 1) - 1] || '';
+  return `<span class="row-date" aria-hidden="true"><b class="num">${day}</b><span>${month}</span></span>`;
 }
 
 // ---------- meetings list ----------
@@ -142,7 +161,7 @@ function renderMeetings() {
     <div class="page-head">
       <div>
         <h1>Meetings</h1>
-        <p class="sub">${meetings.length} meeting${meetings.length === 1 ? '' : 's'} · ${attentionItems().length} action item${attentionItems().length === 1 ? '' : 's'} still need an owner or a date</p>
+        <p class="sub">${meetings.length} meeting${meetings.length === 1 ? '' : 's'}, ${attentionItems().length} action item${attentionItems().length === 1 ? '' : 's'} still need an owner or a date</p>
       </div>
       <div class="page-actions">
         <button type="button" class="btn" data-action="load-sample">Try the sample meeting</button>
@@ -160,7 +179,7 @@ function renderMeetings() {
       <div class="empty">
         <h3>${meetings.length === 0 ? 'No meetings yet' : 'Nothing matches that filter'}</h3>
         <p>${meetings.length === 0
-          ? 'Paste a transcript, upload a recording, or try the sample meeting. FollowThrough pulls out the decisions, the action items, and the open questions — and nothing gets forgotten.'
+          ? 'Paste a transcript, upload a recording, or try the sample meeting. FollowThrough pulls out the decisions, the action items, and the open questions, and nothing gets forgotten.'
           : 'Try a different filter, or clear the search.'}</p>
         ${meetings.length === 0 ? '<button type="button" class="btn btn-primary" data-action="load-sample">Try the sample meeting</button>' : ''}
       </div>` : `
@@ -168,36 +187,45 @@ function renderMeetings() {
         ${list.map((m) => {
           const needs = m.actions.filter((a) => a.status !== 'done' && (a.needsOwner || a.needsDate)).length;
           return `<button type="button" class="row-item" data-action="open-meeting" data-id="${m.id}">
+            ${dateBlock(m.date)}
             <span class="row-main">
               <span class="row-title">${esc(m.title)}</span>
-              <span class="row-meta num">${esc(m.date)} · ${esc(m.speakers.join(', ') || 'No speakers')} ${m.sample ? '· Sample' : ''}</span>
+              <span class="row-meta num">${esc(m.speakers.join(', ') || 'No speakers')}${m.sample ? ', Sample' : ''}</span>
             </span>
             <span class="row-counts">
               <span class="row-count"><b class="num">${m.decisions.length}</b> decisions</span>
               <span class="row-count"><b class="num">${openActionCount(m)}</b> open</span>
               <span class="row-count"><b class="num">${syncedCount(m)}</b> synced</span>
-              ${needs > 0 ? `<span class="pill amber"><span class="dot"></span>${needs} need attention</span>` : '<span class="pill green"><span class="dot"></span>Covered</span>'}
+              ${needs > 0 ? `<span class="pill amber">${needs} need attention</span>` : '<span class="pill green">Covered</span>'}
             </span>
           </button>`;
         }).join('')}
       </div>`}
     <p class="footer-note">Meetings are stored in this browser only. Open a meeting to see its decisions, action items, and what has been sent to Jira, Notion, or Asana.</p>
   `;
-  $('#search').addEventListener('input', (e) => { state.search = e.target.value; renderMeetings(); const s = $('#search'); s.focus(); s.setSelectionRange(s.value.length, s.value.length); });
+  $('#search').addEventListener('input', (e) => {
+    const start = e.target.selectionStart;
+    const end = e.target.selectionEnd;
+    state.search = e.target.value;
+    renderMeetings();
+    const s = $('#search');
+    s.focus();
+    s.setSelectionRange(start, end);
+  });
 }
 
 // ---------- meeting detail ----------
 
 function syncPill(dest, s) {
   if (!s || s.state === 'none') return `<button type="button" class="sync-btn" data-action="sync" data-dest="${dest}">Send to ${DESTINATIONS[dest].name}</button>`;
-  if (s.state === 'ready') return `<button type="button" class="sync-btn" data-action="sync" data-dest="${dest}">Ready to sync · ${DESTINATIONS[dest].name}</button>`;
-  if (s.state === 'synced') return `<button type="button" class="sync-btn synced" data-action="sync" data-dest="${dest}">Synced · ${esc(s.id || DESTINATIONS[dest].name)}</button>`;
-  return `<button type="button" class="sync-btn failed" data-action="sync" data-dest="${dest}">Failed · ${DESTINATIONS[dest].name}</button>`;
+  if (s.state === 'ready') return `<button type="button" class="sync-btn" data-action="sync" data-dest="${dest}">Ready to sync: ${DESTINATIONS[dest].name}</button>`;
+  if (s.state === 'synced') return `<button type="button" class="sync-btn synced" data-action="sync" data-dest="${dest}">Synced: ${esc(s.id || DESTINATIONS[dest].name)}</button>`;
+  return `<button type="button" class="sync-btn failed" data-action="sync" data-dest="${dest}">Failed: ${DESTINATIONS[dest].name}</button>`;
 }
 
 function actionRow(m, a) {
   const needs = a.needsOwner || a.needsDate;
-  const ownerOptions = ['<option value="">No owner yet</option>', ...m.speakers.map((s) => `<option value="${esc(s)}" ${a.owner === s ? 'selected' : ''}>${esc(s)}</option>`)].join('');
+  const ownerOptions = ['<option value="">No owner yet</option>', ...ownerChoices(m, a.owner).map((s) => `<option value="${esc(s)}" ${a.owner === s ? 'selected' : ''}>${esc(s)}</option>`)].join('');
   const payloadOpen = state.payloadOpen === `${m.id}:${a.id}`;
   return `
   <div class="action-row ${a.status === 'done' ? 'done' : ''} ${needs && a.status !== 'done' ? 'needs' : ''}" data-action-id="${a.id}">
@@ -261,7 +289,7 @@ function renderDetail(id) {
     <div class="page-head">
       <div>
         <h1>${esc(m.title)}</h1>
-        <p class="sub num">${esc(m.date)} · ${esc(m.speakers.join(', ') || 'No speakers')}</p>
+        <p class="sub num">${esc(m.date)}, ${esc(m.speakers.join(', ') || 'No speakers')}</p>
       </div>
       <div class="page-actions">
         <button type="button" class="btn" data-action="export-recap" data-id="${m.id}">Export recap</button>
@@ -281,26 +309,32 @@ function renderDetail(id) {
       <div class="stat"><div class="stat-num num">${needs}</div><div class="stat-label">Need attention</div></div>
     </div>
 
-    <div class="card">
+    <div class="card recap">
       <h2>Recap</h2>
       <p style="font-size:14.5px; line-height:1.6;">${esc(m.recap)}</p>
     </div>
 
-    <div class="section">
-      <div class="section-head"><h2>Decisions</h2><span class="count num">${m.decisions.length}</span></div>
-      ${m.decisions.length === 0 ? '<p class="muted">No decisions were stated plainly in this meeting.</p>' : m.decisions.map((d) => `
-        <div class="decision-item">${esc(d.text)}<div class="who">${d.speaker ? `${esc(d.speaker)} · ` : ''}“${esc(d.source)}”</div></div>`).join('')}
-    </div>
+    <div class="detail-layout">
+      <div class="detail-main">
+        <div class="section">
+          <div class="section-head"><h2>Action items</h2><span class="count num">${m.actions.length}</span></div>
+          ${m.actions.length === 0 ? '<p class="muted">No action items came out of this meeting.</p>' : `<div class="ledger">${m.actions.map((a) => actionRow(m, a)).join('')}</div>`}
+        </div>
+      </div>
 
-    <div class="section">
-      <div class="section-head"><h2>Action items</h2><span class="count num">${m.actions.length}</span></div>
-      ${m.actions.length === 0 ? '<p class="muted">No action items came out of this meeting.</p>' : m.actions.map((a) => actionRow(m, a)).join('')}
-    </div>
+      <div class="detail-rail">
+        <div class="section">
+          <div class="section-head"><h2>Decisions</h2><span class="count num">${m.decisions.length}</span></div>
+          ${m.decisions.length === 0 ? '<p class="muted">No decisions were stated plainly in this meeting.</p>' : `<div class="ledger">${m.decisions.map((d) => `
+            <div class="decision-item">${esc(d.text)}<div class="who">${d.speaker ? `${esc(d.speaker)}: ` : ''}“${esc(d.source)}”</div></div>`).join('')}</div>`}
+        </div>
 
-    <div class="section">
-      <div class="section-head"><h2>Open questions</h2><span class="count num">${m.questions.length}</span></div>
-      ${m.questions.length === 0 ? '<p class="muted">No open questions.</p>' : m.questions.map((q) => `
-        <div class="question-item">${esc(q.text)}?<div class="who">${q.speaker ? `Asked by ${esc(q.speaker)} · ` : ''}“${esc(q.source)}”</div></div>`).join('')}
+        <div class="section">
+          <div class="section-head"><h2>Open questions</h2><span class="count num">${m.questions.length}</span></div>
+          ${m.questions.length === 0 ? '<p class="muted">No open questions.</p>' : `<div class="ledger">${m.questions.map((q) => `
+            <div class="question-item">${esc(q.text)}?<div class="who">${q.speaker ? `Asked by ${esc(q.speaker)}: ` : ''}“${esc(q.source)}”</div></div>`).join('')}</div>`}
+        </div>
+      </div>
     </div>
 
     <div class="section">
@@ -316,12 +350,12 @@ function suggestionsPanel(m) {
   const s = state.suggestions;
   const rows = [];
   for (const d of s.newDecisions) rows.push(`<div class="decision-item">Decision: ${esc(d)} <button type="button" class="btn btn-sm" data-action="accept-suggestion" data-kind="decision" data-text="${esc(d)}">Add</button></div>`);
-  for (const a of s.newActions) rows.push(`<div class="decision-item">Action: ${esc(a.task)}${a.owner ? ` — ${esc(a.owner)}` : ' — no owner'}${a.due ? ` — due ${esc(a.due)}` : ' — no date'} <button type="button" class="btn btn-sm" data-action="accept-suggestion" data-kind="action" data-index="${s.newActions.indexOf(a)}">Add</button></div>`);
+  for (const a of s.newActions) rows.push(`<div class="decision-item">Action: ${esc(a.task)}${a.owner ? `, ${esc(a.owner)}` : ', no owner'}${a.due ? `, due ${esc(a.due)}` : ', no date'} <button type="button" class="btn btn-sm" data-action="accept-suggestion" data-kind="action" data-index="${s.newActions.indexOf(a)}">Add</button></div>`);
   for (const q of s.newQuestions) rows.push(`<div class="decision-item">Question: ${esc(q)} <button type="button" class="btn btn-sm" data-action="accept-suggestion" data-kind="question" data-text="${esc(q)}">Add</button></div>`);
   return `
     <div class="notice">
-      <p><b>Gemini suggestions.</b> These came from the optional Gemini pass. Each one is checked against the transcript's speakers — anything with a made-up owner was dropped. Add only the ones you want.</p>
-      ${rows.length === 0 ? '<p>Nothing new — Gemini agreed with the extraction above.</p>' : rows.join('')}
+      <p><b>Gemini suggestions.</b> These came from the optional Gemini pass. Each one is checked against the transcript's speakers. Anything with a made-up owner was dropped. Add only the ones you want.</p>
+      ${rows.length === 0 ? '<p>Nothing new. Gemini agreed with the extraction above.</p>' : rows.join('')}
       <div class="payload-actions"><button type="button" class="btn btn-sm" data-action="dismiss-suggestions">Dismiss</button></div>
     </div>`;
 }
@@ -352,7 +386,7 @@ function renderNew() {
       </button>
       <button type="button" class="method ${method === 'join' ? 'selected' : ''}" data-action="set-method" data-value="join">
         <h3>Join a call</h3>
-        <p>Ask the bot to join a Zoom, Meet, or Teams call. It needs a bot token — this page says exactly where it goes.</p>
+        <p>Ask the bot to join a Zoom, Meet, or Teams call. It needs a bot token. This page says exactly where it goes.</p>
         <span class="method-tag">Needs a token</span>
       </button>
     </div>
@@ -362,7 +396,7 @@ function renderNew() {
       <div class="form-grid">
         <div class="field">
           <label for="mtitle">Meeting title</label>
-          <input class="input" id="mtitle" type="text" placeholder="e.g. Product standup — onboarding flow" value="${esc(state.newTitle || '')}">
+          <input class="input" id="mtitle" type="text" placeholder="e.g. Weekly product standup" value="${esc(state.newTitle || '')}">
         </div>
         <div class="field">
           <label for="mdate">Meeting date</label>
@@ -374,7 +408,7 @@ function renderNew() {
         <div class="field">
           <label for="mfile">Recording or transcript file</label>
           <input class="input" id="mfile" type="file" accept="audio/*,.vtt,.srt,.txt,.md">
-          <div class="hint" id="file-note">A .vtt, .srt, or .txt file is read as a transcript. An audio file shows its length here — the browser cannot transcribe a file on its own, so use dictation below, or paste the transcript.</div>
+          <div class="hint" id="file-note">A .vtt, .srt, or .txt file is read as a transcript. An audio file shows its length here. The browser cannot transcribe a file on its own, so use dictation below, or paste the transcript.</div>
         </div>
         <div class="field">
           <button type="button" class="btn" id="dictate-btn">Dictate with live mic</button>
@@ -401,7 +435,7 @@ function joinPanel() {
   return `
     <div class="card">
       <h2>Join a call</h2>
-      <p class="card-sub">A meeting bot cannot join from this page alone — it needs a server and a bot token. Save the request here, and the exact request a bot service needs is shown below. Nothing is joined until a token is on file.</p>
+      <p class="card-sub">A meeting bot cannot join from this page alone. It needs a server and a bot token. Save the request here, and the exact request a bot service needs is shown below. Nothing is joined until a token is on file.</p>
       <div class="form-grid">
         <div class="field">
           <label for="jprovider">Call provider</label>
@@ -414,8 +448,8 @@ function joinPanel() {
       </div>
       <div class="field">
         <label for="jtoken">Bot token (from your bot provider, e.g. Recall.ai)</label>
-        <input class="input" id="jtoken" type="password" placeholder="Paste the token here — it stays in this browser">
-        <div class="hint">No token, no join — and FollowThrough will not pretend otherwise. With a token, the request below is what a bot service sends to join the call and return a transcript.</div>
+        <input class="input" id="jtoken" type="password" placeholder="Paste the token here. It stays in this browser" value="${esc(latestJoinToken(saved))}">
+        <div class="hint">No token, no join. FollowThrough will not pretend otherwise. With a token, the request below is what a bot service sends to join the call and return a transcript.</div>
       </div>
       <button type="button" class="btn btn-primary" data-action="save-join">Save join request</button>
     </div>
@@ -435,8 +469,8 @@ function joinPanel() {
       <h2>Saved join requests</h2>
       ${saved.map((r) => `
         <div class="decision-item">
-          <b>${esc(r.provider)}</b> — ${esc(r.url)}
-          <div class="who">${r.hasToken ? 'Token on file. Still needs a bot server to join from.' : 'Waiting for a bot token.'} Saved ${esc(r.createdAt.slice(0, 10))}.</div>
+          <b>${esc(r.provider)}</b> ${esc(r.url)}
+          <div class="who">${esc(describeJoinRequest(r))} Saved ${esc(r.createdAt.slice(0, 10))}.</div>
         </div>`).join('')}
     </div>` : ''}`;
 }
@@ -464,7 +498,21 @@ function wireNew() {
   const file = $('#mfile');
   if (file) file.addEventListener('change', handleFileUpload);
   const dictateBtn = $('#dictate-btn');
-  if (dictateBtn) dictateBtn.addEventListener('click', startDictation);
+  if (dictateBtn) {
+    // One toggle handler with explicit listening state: the button
+    // starts dictation on the first press and stops the same session
+    // on the next, instead of stacking a new session per press.
+    const note = $('#dictate-note');
+    const box = $('#mtranscript');
+    const dictation = createDictation({
+      recognitionClass: window.SpeechRecognition || window.webkitSpeechRecognition || null,
+      onNote: (msg) => { note.textContent = msg; },
+      baseText: () => box.value,
+      onText: (text) => { box.value = text; state.newTranscript = text; },
+      onEnd: () => { state.newTranscript = box.value; },
+    });
+    dictateBtn.addEventListener('click', () => dictation.toggle());
+  }
 }
 
 async function handleFileUpload(e) {
@@ -484,49 +532,10 @@ async function handleFileUpload(e) {
   if (f.type.startsWith('audio/') || ['mp3', 'm4a', 'wav', 'ogg', 'webm'].includes(ext)) {
     const url = URL.createObjectURL(f);
     const audio = new Audio(url);
-    audio.addEventListener('loadedmetadata', () => {
-      const mins = Math.floor(audio.duration / 60);
-      const secs = Math.round(audio.duration % 60);
-      note.textContent = `${f.name} — ${mins}:${String(secs).padStart(2, '0')} long. The browser cannot transcribe an audio file on its own: use “Dictate with live mic” while the recording plays, or paste the transcript from your meeting app.`;
-    });
-    audio.addEventListener('error', () => {
-      note.textContent = `${f.name} could not be read as audio here. Paste the transcript instead.`;
-    });
+    wireAudioElement(audio, url, f.name, (msg) => { note.textContent = msg; }, (u) => URL.revokeObjectURL(u));
     return;
   }
   note.textContent = `Could not use ${f.name}. Upload a .vtt, .srt, .txt transcript, or an audio file.`;
-}
-
-function startDictation() {
-  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-  const note = $('#dictate-note');
-  const box = $('#mtranscript');
-  if (!SR) {
-    note.textContent = 'Dictation is not available in this browser. Paste the transcript instead — Chrome and Edge support it.';
-    return;
-  }
-  const rec = new SR();
-  rec.continuous = true;
-  rec.interimResults = true;
-  rec.lang = 'en-US';
-  note.textContent = 'Listening… speak now. Click again to stop.';
-  // Capture what is already in the box: the saved draft (state) is
-  // stale once the user has typed, and rebuilding from it on the first
-  // result wiped the typed transcript.
-  const base = box.value ? `${box.value.replace(/\s+$/, '')} ` : '';
-  let finalText = '';
-  rec.onresult = (e) => {
-    let interim = '';
-    for (let i = e.resultIndex; i < e.results.length; i++) {
-      if (e.results[i].isFinal) finalText += e.results[i][0].transcript;
-      else interim += e.results[i][0].transcript;
-    }
-    box.value = base + (finalText ? `${finalText} ` : '') + interim;
-  };
-  rec.onend = () => { state.newTranscript = box.value; note.textContent = 'Stopped. The dictated words are in the transcript box — add speaker names before extracting.'; };
-  rec.onerror = (e) => { note.textContent = `Dictation stopped (${e.error || 'error'}). Paste the transcript instead.`; };
-  rec.start();
-  $('#dictate-btn').addEventListener('click', () => { try { rec.stop(); } catch { /* already stopped */ } }, { once: true });
 }
 
 // ---------- needs attention ----------
@@ -538,7 +547,7 @@ function renderAttention() {
     <div class="page-head">
       <div>
         <h1>Needs attention</h1>
-        <p class="sub">Every action item with no owner or no date, across all meetings. This is the “nothing forgotten” list — clear it and every action has someone and a day.</p>
+        <p class="sub">Every action item with no owner or no date, across all meetings. This is the “nothing forgotten” list. Clear it and every action has someone and a day.</p>
       </div>
     </div>
     ${items.length === 0 ? `
@@ -546,16 +555,16 @@ function renderAttention() {
         <h3>Nothing needs attention</h3>
         <p>Every open action item has an owner and a due date. New meetings land here when something is missing.</p>
         <a class="btn btn-primary" href="#/meetings">Back to meetings</a>
-      </div>` : items.map(({ meeting: m, action: a }) => `
-      <div class="card">
+      </div>` : `<div class="ledger">${items.map(({ meeting: m, action: a }) => `
+      <div class="ledger-item">
         <h3>${esc(a.task)}</h3>
-        <p class="card-sub">${esc(m.title)} · ${esc(m.date)} · “${esc(a.source)}”</p>
+        <p class="card-sub">${esc(m.title)}, ${esc(m.date)}, “${esc(a.source)}”</p>
         <div class="action-meta">
           <span class="owner-chip">
             <span class="avatar">${a.owner ? esc(initials(a.owner)) : '?'}</span>
             <select data-action="set-owner" data-meeting="${m.id}" data-id="${a.id}" aria-label="Owner">
               <option value="">No owner yet</option>
-              ${m.speakers.map((s) => `<option value="${esc(s)}" ${a.owner === s ? 'selected' : ''}>${esc(s)}</option>`).join('')}
+              ${ownerChoices(m, a.owner).map((s) => `<option value="${esc(s)}" ${a.owner === s ? 'selected' : ''}>${esc(s)}</option>`).join('')}
             </select>
           </span>
           <span class="date-chip">
@@ -564,7 +573,7 @@ function renderAttention() {
           </span>
           <a class="btn btn-sm" href="#/meeting/${m.id}">Open meeting</a>
         </div>
-      </div>`).join('')}
+      </div>`).join('')}</div>`}
   `;
 }
 
@@ -584,7 +593,7 @@ function renderSettings() {
     <div class="toggle-row">
       <div class="toggle-label">
         <b>Demo mode</b>
-        <span>On: syncing shows the exact request that would be sent and marks the task “ready to sync” — nothing leaves the page. Off: the real call is attempted when a token is on file.</span>
+        <span>On: syncing shows the exact request that would be sent and marks the task “ready to sync”. Nothing leaves the page. Off: the real call is attempted when a token is on file.</span>
       </div>
       <button type="button" class="switch ${s.demoMode ? 'on' : ''}" data-action="toggle-demo" aria-label="Demo mode"></button>
     </div>
@@ -599,9 +608,9 @@ function renderSettings() {
         <div class="field"><label>API token</label><input class="input" data-setting="jira.token" type="password" value="${esc(s.jira.token)}"></div>
         <div class="field"><label>Project key</label><input class="input" data-setting="jira.projectKey" type="text" placeholder="PROJ" value="${esc(s.jira.projectKey)}"></div>
       </div>
-      <div class="field"><label>Assignee map — owner name → Jira account ID (one per line, “Priya: 557058:abc”)</label>
+      <div class="field"><label>Assignee map: owner name to Jira account ID (one per line, “Priya: 557058:abc”)</label>
         <textarea class="textarea" style="min-height:64px" data-setting-map="jira">${esc(Object.entries(s.jira.assigneeMap || {}).map(([k, v]) => `${k}: ${v}`).join('\n'))}</textarea>
-        <div class="hint">Without a mapping, issues are created unassigned — FollowThrough never guesses an account ID.</div>
+        <div class="hint">Without a mapping, issues are created unassigned. FollowThrough never guesses an account ID.</div>
       </div>
       <button type="button" class="btn" data-action="test-dest" data-dest="jira">Test connection</button>
       <span class="muted" id="test-jira" style="font-size:13px; margin-left:8px;"></span>
@@ -616,9 +625,11 @@ function renderSettings() {
         <div class="field"><label>Database ID</label><input class="input" data-setting="notion.databaseId" type="text" placeholder="32 hex characters from the database URL" value="${esc(s.notion.databaseId)}"></div>
         <div class="field"><label>Title property</label><input class="input" data-setting="notion.titleProp" type="text" value="${esc(s.notion.titleProp)}"></div>
         <div class="field"><label>Status property</label><input class="input" data-setting="notion.statusProp" type="text" value="${esc(s.notion.statusProp)}"></div>
+        <div class="field"><label>Status value</label><input class="input" data-setting="notion.statusValue" type="text" value="${esc(s.notion.statusValue || 'Not started')}"></div>
         <div class="field"><label>Due date property</label><input class="input" data-setting="notion.dateProp" type="text" value="${esc(s.notion.dateProp)}"></div>
         <div class="field"><label>Owner property (text)</label><input class="input" data-setting="notion.ownerProp" type="text" value="${esc(s.notion.ownerProp)}"></div>
       </div>
+      <div class="hint" style="margin-bottom:12px;">Notion rejects the create when the database has no status option with exactly the value above. Set it to an option your database actually has.</div>
       <button type="button" class="btn" data-action="test-dest" data-dest="notion">Test connection</button>
       <span class="muted" id="test-notion" style="font-size:13px; margin-left:8px;"></span>
     </div>
@@ -631,7 +642,7 @@ function renderSettings() {
         <div class="field"><label>Personal access token</label><input class="input" data-setting="asana.token" type="password" value="${esc(s.asana.token)}"></div>
         <div class="field"><label>Project ID</label><input class="input" data-setting="asana.projectGid" type="text" placeholder="e.g. 1203456789012345" value="${esc(s.asana.projectGid)}"></div>
       </div>
-      <div class="field"><label>Assignee map — owner name → Asana user ID (one per line, “Priya: 12345”)</label>
+      <div class="field"><label>Assignee map: owner name to Asana user ID (one per line, “Priya: 12345”)</label>
         <textarea class="textarea" style="min-height:64px" data-setting-map="asana">${esc(Object.entries(s.asana.assigneeMap || {}).map(([k, v]) => `${k}: ${v}`).join('\n'))}</textarea>
         <div class="hint">Without a mapping, tasks are created unassigned.</div>
       </div>
@@ -662,11 +673,11 @@ function renderSettings() {
 
     <details class="help">
       <summary>Why do Jira and Notion need a cURL or a proxy?</summary>
-      <p>Browsers block cross-site requests unless the other site explicitly allows them. Jira Cloud and Notion do not send that permission, so the call never leaves the page — this is the browser protecting your token, not a bug in FollowThrough. The request FollowThrough builds is exact, so the copied cURL creates the same task from a terminal. Asana's data API does answer browser calls, so with a personal access token it can create tasks directly from this page.</p>
+      <p>Browsers block cross-site requests unless the other site explicitly allows them. Jira Cloud and Notion do not send that permission, so the call never leaves the page. This is the browser protecting your token, not a bug in FollowThrough. The request FollowThrough builds is exact, so the copied cURL creates the same task from a terminal. Asana's data API does answer browser calls, so with a personal access token it can create tasks directly from this page.</p>
     </details>
     <details class="help">
       <summary>How do I join a real call?</summary>
-      <p>Joining needs a bot that sits in the call and records it — a service like Recall.ai runs that bot on its own servers. Paste its token on the New meeting page, save the join request, and the request is ready for the bot service. FollowThrough itself never joins a call from this page.</p>
+      <p>Joining needs a bot that sits in the call and records it. A service like Recall.ai runs that bot on its own servers. Paste its token on the New meeting page, save the join request, and the request is ready for the bot service. FollowThrough itself never joins a call from this page.</p>
     </details>
   `;
   wireSettings();
@@ -726,6 +737,11 @@ async function handleSync(btn, dest) {
   const meetingId = (location.hash.split('/')[2]) || null;
   const { m, a } = findAction(meetingId, actionId);
   if (!m || !a) return;
+  // A meeting loaded from an old or damaged backup may carry an
+  // action with no sync object; give it one instead of throwing.
+  if (!a.sync || typeof a.sync !== 'object') {
+    a.sync = { jira: { state: 'none' }, notion: { state: 'none' }, asana: { state: 'none' } };
+  }
   if ((a.sync[dest] || {}).state === 'synced') {
     if (!confirm('This task is already synced. Send it again as a new task?')) return;
   }
@@ -733,7 +749,7 @@ async function handleSync(btn, dest) {
   btn.textContent = 'Sending…';
   const result = await createTask(dest, a, m, settings);
   a.sync[dest] = result.demo
-    ? { state: 'ready', detail: 'Demo mode — nothing sent. The request is shown below.' }
+    ? { state: 'ready', detail: 'Demo mode. Nothing sent. The request is shown below.' }
     : result.ok
       ? { state: 'synced', id: result.id, url: result.url }
       : { state: 'failed', detail: result.detail };
@@ -741,7 +757,7 @@ async function handleSync(btn, dest) {
   state.payloadDest = dest;
   persist();
   renderDetail(m.id);
-  toast(result.demo ? 'Ready to sync — see the exact request below.' : result.ok ? `Created in ${DESTINATIONS[dest].name}${result.id ? ` (${result.id})` : ''}.` : `Could not create it: ${result.detail}`);
+  toast(result.demo ? 'Ready to sync. See the exact request below.' : result.ok ? `Created in ${DESTINATIONS[dest].name}${result.id ? ` (${result.id})` : ''}.` : `Could not create it: ${result.detail}`);
 }
 
 function download(filename, text, type = 'text/plain') {
@@ -759,7 +775,7 @@ function recapMarkdown(m) {
   for (const d of m.decisions) lines.push(`- ${d.text}`);
   lines.push('', '## Action items', '');
   for (const a of m.actions) {
-    lines.push(`- [${a.status === 'done' ? 'x' : ' '}] ${a.task} — ${a.owner || 'no owner'}${a.due ? `, due ${a.due}` : ', no date'}`);
+    lines.push(`- [${a.status === 'done' ? 'x' : ' '}] ${a.task} - ${a.owner || 'no owner'}${a.due ? `, due ${a.due}` : ', no date'}`);
   }
   lines.push('', '## Open questions', '');
   for (const q of m.questions) lines.push(`- ${q.text}?`);
@@ -814,9 +830,10 @@ document.addEventListener('click', async (e) => {
     const token = $('#jtoken').value.trim();
     if (!url) { toast('Paste the meeting link first.'); return; }
     settings.joinRequests = settings.joinRequests || [];
-    settings.joinRequests.unshift({ id: uid(), provider, url, hasToken: Boolean(token), createdAt: new Date().toISOString() });
+    const request = buildJoinRequest({ provider, url, token });
+    settings.joinRequests.unshift(request);
     persist();
-    toast(token ? 'Join request saved with a token on file.' : 'Join request saved — it waits for a bot token.');
+    toast(request.hasToken ? 'Join request saved with a token on file.' : 'Join request saved. It waits for a bot token.');
     renderNew();
   }
   if (action === 'toggle-action') {
@@ -839,8 +856,10 @@ document.addEventListener('click', async (e) => {
     const { m, a } = findAction(el.dataset.meeting, el.dataset.id);
     if (!m || !a) return;
     const req = buildPayload(el.dataset.dest, a, m, settings);
-    await navigator.clipboard.writeText(buildCurl(req)).catch(() => {});
-    toast('cURL copied — it contains your token, so do not share it.');
+    const copied = await copyText(buildCurl(req), (text) => navigator.clipboard.writeText(text));
+    toast(copied
+      ? 'cURL copied. It contains your token, so do not share it.'
+      : 'Could not copy the cURL. The browser blocked clipboard access. Open the request and copy it by hand.');
   }
   if (action === 'export-recap') {
     const m = meetings.find((x) => x.id === el.dataset.id);
@@ -881,14 +900,7 @@ document.addEventListener('click', async (e) => {
     if (kind === 'question') m.questions.push({ text: el.dataset.text, speaker: null, source: 'Suggested by Gemini' });
     if (kind === 'action') {
       const s = state.suggestions.newActions[Number(el.dataset.index)];
-      if (s) {
-        m.actions.push({
-          id: uid(), task: s.task, owner: s.owner, needsOwner: !s.owner,
-          due: s.due, dueLabel: s.due || null, needsDate: !s.due,
-          speaker: null, source: 'Suggested by Gemini', status: 'open',
-          sync: { jira: { state: 'none' }, notion: { state: 'none' }, asana: { state: 'none' } },
-        });
-      }
+      if (s) m.actions.push(buildAcceptedAction(s, uid()));
     }
     m.recap = buildRecap({ decisions: m.decisions, actions: m.actions, questions: m.questions });
     state.suggestions = null;
@@ -897,7 +909,7 @@ document.addEventListener('click', async (e) => {
     toast('Added');
   }
   if (action === 'dismiss-suggestions') { state.suggestions = null; const id = location.hash.split('/')[2]; renderDetail(id); }
-  if (action === 'toggle-demo') { settings.demoMode = !settings.demoMode; persist(); renderSettings(); toast(settings.demoMode ? 'Demo mode on — nothing is sent.' : 'Demo mode off — syncing attempts the real call.'); }
+  if (action === 'toggle-demo') { settings.demoMode = !settings.demoMode; persist(); renderSettings(); toast(settings.demoMode ? 'Demo mode on. Nothing is sent.' : 'Demo mode off. Syncing attempts the real call.'); }
   if (action === 'test-dest') {
     const dest = el.dataset.dest;
     const out = $(`#test-${dest}`);

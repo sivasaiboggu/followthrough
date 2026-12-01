@@ -120,6 +120,43 @@ test('a 401 is reported with its status, not as a success', async () => {
   assert.equal(res.status, 401);
 });
 
+test('a provider error message is shown, not the generic answer', async () => {
+  const asana = mockFetch({ status: 400, body: { errors: [{ message: 'project: Not a valid project gid' }] } });
+  const a = await createTask('asana', ACTION, MEETING, SETTINGS, asana);
+  assert.equal(a.ok, false);
+  assert.match(a.detail, /Not a valid project gid/);
+  const jira = mockFetch({ status: 400, body: { errorMessages: ['Issue does not exist or you do not have permission to see it.'] } });
+  const j = await createTask('jira', ACTION, MEETING, SETTINGS, jira);
+  assert.equal(j.ok, false);
+  assert.match(j.detail, /Issue does not exist/);
+});
+
+test('Jira: no project key means a plain instruction, not a provider 400', async () => {
+  const fetchFn = mockFetch({ status: 200, body: {} });
+  const noKey = { ...SETTINGS, jira: { ...SETTINGS.jira, projectKey: '' } };
+  const created = await createTask('jira', ACTION, MEETING, noKey, fetchFn);
+  assert.equal(created.ok, false);
+  assert.equal(fetchFn.calls.length, 0);
+  assert.match(created.detail, /project key/);
+  const tested = await testConnection('jira', noKey, fetchFn);
+  assert.equal(tested.ok, false);
+  assert.equal(fetchFn.calls.length, 0);
+  assert.match(tested.detail, /project key/);
+});
+
+test('Jira: a site address without a scheme is a plain instruction, not a relative fetch', async () => {
+  const fetchFn = mockFetch({ status: 200, body: {} });
+  const bare = { ...SETTINGS, jira: { ...SETTINGS.jira, site: 'acme.atlassian.net' } };
+  const created = await createTask('jira', ACTION, MEETING, bare, fetchFn);
+  assert.equal(created.ok, false);
+  assert.equal(fetchFn.calls.length, 0);
+  assert.match(created.detail, /https:\/\//);
+  const tested = await testConnection('jira', bare, fetchFn);
+  assert.equal(tested.ok, false);
+  assert.equal(fetchFn.calls.length, 0);
+  assert.match(tested.detail, /https:\/\//);
+});
+
 test('testConnection: success names the account', async () => {
   const fetchFn = mockFetch({ status: 200, body: { displayName: 'Siva' } });
   const res = await testConnection('jira', SETTINGS, fetchFn);
