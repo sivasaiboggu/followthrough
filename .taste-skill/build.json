@@ -1,0 +1,11 @@
+{
+ "page": "landing.html",
+ "url": null,
+ "root": null,
+ "kind": "software",
+ "category": "meeting follow-up tool",
+ "primary": "Open the notebook",
+ "rounds": 3,
+ "start": "2026-12-02T09:43:13.767Z",
+ "by": "gate.mjs --start"
+}

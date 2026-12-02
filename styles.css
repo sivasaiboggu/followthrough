@@ -1,5 +1,18 @@
-/* Hallmark stamp: followthrough wave 7 notebook redesign, 2 Dec 2026. */
-/* Critique: wave 6 gave the empty states their arch, but the lamp light hung as one big pale disc, the notebook sat small, and the red thread, the signature, was a thin wavy line low in the arch that was easy to miss. Wave 7 redraws the arch around the thread: the notebook is bigger, the thread marks the right page as a bookmark ribbon with a knot, the lamp light pools on the desk, the stray dots outside the arch are gone, and the empty states sit as one centred page. Movement is now the project's own slow-float curve, not the shared token. Waivers: Hallmark F7 only (one shared control recipe, deliberate); full list in docs/redesign/wave4/README.md and docs/redesign/wave5/README.md. */
+/* Hallmark stamp: followthrough wave 8 rework, 2 Dec 2026. */
+/* Critique: wave 7 kept the notebook in a left sidebar with a red
+ * margin line down every page, the meetings as ruled rows, and the
+ * detail split actions left with decisions and questions in a right
+ * rail. The rework changes the desk completely: a top bar carries the
+ * brand, the tabs and the destination chips; every page head sits
+ * over a red rule instead of a margin line; the meetings read as
+ * dated ledger entries on a thread spine; the detail puts the actions
+ * first and the decisions and questions side by side below; the new
+ * meeting methods are a numbered list; the empty states open as one
+ * page with the arch beside the words. Movement is still the
+ * project's own slow-float curve, and the arch, the thread knots and
+ * the word rise stay. Waivers: Hallmark F7 only (one shared control
+ * recipe, deliberate); full list in docs/redesign/wave4/README.md and
+ * docs/redesign/wave5/README.md. */
 /* FollowThrough design tokens, per the design playbook.
  * One interface font: Courier Prime, system mono fallback when offline.
  * One script accent, for handwritten margin notes in empty
@@ -11,7 +24,7 @@
  * muted only for secondary text, hairlines for rules. No gradients,
  * no glass, no glows. Radius scale: 4px sheets, 2px inputs and
  * buttons, pills 999px. Spacing on a 4px scale. Numbers tabular.
- * Type scale, four sizes only: display 24px, heading 20px, body
+ * Type scale, four sizes only: display 28px, heading 20px, body
  * 15px, small 13px. The one exception is 16px inputs on a phone,
  * which stops iOS zooming the page on focus; it is a platform rule,
  * not a fifth step. Motion only for state changes, gated by
@@ -81,80 +94,81 @@ input::placeholder, textarea::placeholder { color: var(--muted); }
 .muted { color: var(--muted); }
 .mono { font-family: var(--mono); font-size: 13px; }
 
-/* ---------- shell: the desk beside the open notebook ---------- */
-.shell { display: grid; grid-template-columns: 248px minmax(0, 1fr); min-height: 100vh; min-height: 100dvh; }
+/* ---------- shell: one desk, a top bar over the open notebook ---------- */
+.shell { min-height: 100vh; min-height: 100dvh; }
 
-.sidebar {
-  border-right: 1px solid var(--line-strong);
-  background: var(--paper);
-  padding: 20px 16px;
+/* The top bar: brand left, tabs in the middle, destination chips and
+ * the new meeting button right. One hairline under it, no side bar. */
+.topbar {
   display: flex;
-  flex-direction: column;
+  align-items: center;
   gap: 24px;
+  padding: 12px 32px;
+  border-bottom: 1px solid var(--line-strong);
+  background: var(--paper);
   position: sticky;
   top: 0;
-  height: 100vh;
-  height: 100dvh;
-  min-width: 0; /* grid item: must be allowed to shrink below its content, or the nowrap nav forces the page wider than the viewport */
+  z-index: 20;
 }
 
-.brand { display: flex; align-items: center; gap: 8px; padding: 4px 8px 16px; border-bottom: 1px solid var(--line-strong); }
+.brand { display: flex; align-items: center; gap: 8px; color: var(--ink); text-decoration: none; flex: none; }
+.brand:hover { text-decoration: none; }
 .brand-mark {
   width: 32px; height: 32px; border-radius: var(--radius-sm);
   background: var(--accent); color: var(--on-accent);
   display: flex; align-items: center; justify-content: center;
   flex: none;
 }
-.brand-name { font-size: 20px; font-weight: 700; letter-spacing: 0; }
-.brand-tag { font-size: 13px; color: var(--ink-soft); line-height: 1.2; }
+.brand-name { display: block; font-size: 20px; font-weight: 700; letter-spacing: 0; line-height: 1.2; }
+.brand-tag { display: block; font-size: 13px; color: var(--ink-soft); line-height: 1.2; }
 
-.nav { display: flex; flex-direction: column; gap: 4px; }
-.nav-label {
-  font-size: 13px; font-weight: 700; color: var(--ink-soft);
-  padding: 0 8px; margin: 20px 0 4px;
-}
-.nav-label:first-child { margin-top: 0; }
+.nav { display: flex; align-items: center; gap: 4px; }
 .nav-item {
   display: flex; align-items: center; gap: 8px;
-  padding: 8px; border-radius: var(--radius-sm);
-  color: var(--ink-soft); background: none; border: 1px solid transparent;
-  font-size: 15px; font-weight: 700; text-align: left; width: 100%;
+  padding: 8px 12px; border-radius: var(--radius-sm);
+  border-bottom: 2px solid transparent;
+  color: var(--ink-soft); background: none; border-top: 1px solid transparent; border-left: 1px solid transparent; border-right: 1px solid transparent;
+  font-size: 15px; font-weight: 700; text-align: left;
   position: relative;
-  transition: background-color 120ms var(--ease-out), color 120ms var(--ease-out), border-color 120ms var(--ease-out);
+  transition: background-color 120ms var(--ease-out), color 120ms var(--ease-out), border-bottom-color 120ms var(--ease-out);
 }
-/* The open page: sheet background, red text, hairline border. No side
- * stripe: the detector reads a one-side bar as a template tell, and
- * the background plus the red text already mark the open page. */
+/* The open page: red text with a red rule under the tab. */
 .nav-item.active {
   background: var(--sheet); color: var(--accent);
-  border-color: var(--line);
+  border-bottom-color: var(--accent);
 }
 .nav-item svg { flex: none; }
 .nav-count {
-  margin-left: auto; min-width: 20px; height: 20px; padding: 0 8px;
+  min-width: 20px; height: 20px; padding: 0 8px;
   border-radius: 999px; background: var(--accent-soft); color: var(--accent);
   border: 1px solid var(--accent-line);
   font-size: 13px; font-weight: 700; line-height: 18px; text-align: center;
 }
 .nav-count.zero { background: var(--sheet-soft); color: var(--ink-soft); border-color: var(--line-strong); }
 
-.dest-list { display: flex; flex-direction: column; gap: 2px; }
-.dest-row {
-  display: flex; align-items: center; gap: 8px;
-  padding: 8px; font-size: 13px; color: var(--ink-soft);
+.dest-chips { display: flex; align-items: center; gap: 8px; margin-left: auto; }
+.dest-chip {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 4px 8px; font-size: 13px; color: var(--ink-soft);
+  border: 1px solid var(--line); border-radius: 999px; background: var(--sheet);
+  white-space: nowrap;
 }
-.dest-state { margin-left: auto; font-size: 13px; color: var(--ink-soft); }
+.dest-chip .dest-state { color: var(--muted); }
+.dest-chip.on .dest-state { color: var(--accent); font-weight: 700; }
 
-.sidebar-foot { margin-top: auto; padding: 0 8px; font-size: 13px; color: var(--ink-soft); line-height: 1.5; }
+.topbar-new { flex: none; }
+
+.app-foot {
+  max-width: 1020px; margin: 0 auto; padding: 16px 32px 32px;
+  font-size: 13px; color: var(--ink-soft); line-height: 1.5;
+  border-top: 1px solid var(--line);
+}
 
 .main { min-width: 0; }
-/* The notebook page: one red margin line down the left, text starts
- * to the right of it, on every view. */
-.content { position: relative; max-width: 1020px; padding: 28px 32px 64px 48px; margin: 0 auto; }
-.content::before {
-  content: ''; position: absolute; left: 16px; top: 0; bottom: 0;
-  width: 2px; background: var(--accent);
-}
+/* The notebook page: no margin line down the side any more. The page
+ * head carries the red rule instead, so the thread marks the top of
+ * each page rather than its edge. */
+.content { position: relative; max-width: 1020px; padding: 32px 32px 64px; margin: 0 auto; }
 /* One entry per route change: the new page settles in, 180ms. */
 .content.view-enter { animation: view-enter 180ms var(--ease-out) both; }
 @keyframes view-enter {
@@ -172,8 +186,10 @@ input::placeholder, textarea::placeholder { color: var(--muted); }
 .sk-lines i:last-child { width: 60%; }
 
 /* ---------- header ---------- */
-.page-head { display: flex; align-items: flex-start; gap: 16px; margin-bottom: 24px; flex-wrap: wrap; }
-.page-head h1 { font-size: 24px; line-height: 1.2; letter-spacing: 0; }
+/* The page head carries the red rule: a 2px thread line under the
+ * title and the sub, marking the top of the page. */
+.page-head { display: flex; align-items: flex-start; gap: 16px; margin-bottom: 24px; flex-wrap: wrap; border-bottom: 2px solid var(--accent); padding-bottom: 16px; }
+.page-head h1 { font-size: 28px; line-height: 1.2; letter-spacing: 0; }
 .page-head .sub { color: var(--muted); margin-top: 4px; font-size: 15px; }
 .page-actions { margin-left: auto; display: flex; gap: 8px; flex-wrap: wrap; }
 /* Filed stamp: the date, marked on the record. One stamp, detail only. */
@@ -234,24 +250,42 @@ input::placeholder, textarea::placeholder { color: var(--muted); }
 /* The recap is the head of the notebook page: a red rule on top. */
 .card.recap { border-top: 2px solid var(--accent); }
 
-/* The meetings list is ruled notebook lines, not boxed cards. */
+/* The meetings list is a ledger on a thread spine: one red line
+ * down the entries, with one knot per meeting, level with its date. */
 .row-list { border-top: 1px solid var(--line-strong); border-bottom: 1px solid var(--line-strong); }
+.row-list.thread { position: relative; padding-left: 24px; }
+.row-list.thread::before {
+  content: ''; position: absolute; left: 7px; top: 16px; bottom: 16px;
+  width: 2px; background: var(--accent);
+  transform-origin: top center;
+}
+.row-list.thread.draw-in::before { animation: thread-draw 300ms var(--ease-out) both; }
 .row-item {
-  display: grid; grid-template-columns: 56px minmax(0, 1fr) auto; align-items: center; gap: 16px;
+  display: grid; grid-template-columns: 64px minmax(0, 1fr) auto; align-items: center; gap: 16px;
   padding: 16px 4px; border-bottom: 1px solid var(--line);
   cursor: pointer; background: none; border-left: 0; border-right: 0; border-top: 0;
   width: 100%; text-align: left; font-size: 15px;
+  position: relative;
   transition: background-color 120ms var(--ease-out);
 }
 .row-item:last-child { border-bottom: 0; }
-/* The date is written in the margin, plain type, no box. */
+.row-list.thread .row-item::before {
+  content: ''; position: absolute; left: -20px; top: 28px;
+  width: 8px; height: 8px; border-radius: 50%;
+  background: var(--accent); border: 2px solid var(--paper);
+}
+.row-list.thread.draw-in .row-item::before {
+  animation: knot-in 200ms var(--ease-out) both;
+  animation-delay: var(--knot-delay, 0ms);
+}
+/* The date is a big day numeral over the short month, plain type, no box. */
 .row-date {
   text-align: center; min-width: 0; padding: 0;
 }
-.row-date b { display: block; font-size: 20px; font-weight: 700; line-height: 1.1; }
+.row-date b { display: block; font-size: 28px; font-weight: 700; line-height: 1.1; }
 .row-date span { display: block; font-size: 13px; color: var(--muted); }
 .row-item .row-main { min-width: 0; }
-.row-item .row-title { display: block; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; overflow-wrap: break-word; }
+.row-item .row-title { display: block; font-weight: 700; font-size: 20px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; overflow-wrap: break-word; }
 .row-item .row-meta { display: block; color: var(--muted); font-size: 13px; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .row-counts { display: flex; gap: 12px; flex: none; align-items: center; }
 .row-count { font-size: 13px; color: var(--muted); white-space: nowrap; }
@@ -288,16 +322,21 @@ input::placeholder, textarea::placeholder { color: var(--muted); }
 .chip:active { transform: scale(0.97); }
 .chip.active { background: var(--ink); color: var(--on-accent); border-color: var(--ink); }
 
-/* ---------- empty states: the fresh page ---------- */
-/* One centred page, not a wide field: the box is capped at 680px so
- * the arch, the margin note, the headline and the one button sit
- * together as a single composed page. */
+/* ---------- empty states: the open page ---------- */
+/* One open page, not a centred stack: the arch sits beside the words,
+ * the way a notebook lies open on the desk, with the headline, the
+ * note and the one button on the right-hand page. */
 .empty {
   border: 1px dashed var(--line-strong); border-radius: var(--radius);
-  padding: 48px 24px; text-align: center; background: var(--sheet);
-  max-width: 680px; margin-left: auto; margin-right: auto;
+  padding: 32px; background: var(--sheet);
+  max-width: 880px; margin-left: auto; margin-right: auto;
+  display: grid; grid-template-columns: 280px minmax(0, 1fr); gap: 32px; align-items: center;
 }
-.empty-scene { display: block; width: 100%; max-width: 300px; height: auto; margin: 0 auto 16px; }
+.empty-scene { display: block; width: 100%; max-width: 280px; height: auto; margin: 0; }
+.empty-copy { min-width: 0; text-align: left; }
+/* No arch on the plain empty state (a filter with no matches), so the
+ * words take the whole page. */
+.empty.plain { grid-template-columns: 1fr; }
 /* The arch floats gently, 9s, 4px, transform only: the one looping
  * motion this screen carries besides the live sending spinner, placed
  * by the PinUI storybook-hero reference. Slow and floaty is this
@@ -322,18 +361,22 @@ input::placeholder, textarea::placeholder { color: var(--muted); }
  * empty states, where a hand would write in the margin of a fresh page. */
 .margin-note { font-family: var(--script); font-size: 20px; color: var(--accent); line-height: 1.2; margin-bottom: 4px; }
 .empty h3 { font-size: 20px; margin-bottom: 8px; }
-.empty p { color: var(--muted); font-size: 15px; max-width: 440px; margin: 0 auto 16px; }
+.empty p { color: var(--muted); font-size: 15px; max-width: 440px; margin: 0 0 16px; }
+.empty-copy p:last-child { margin-bottom: 0; }
 
 /* ---------- meeting detail ---------- */
-.stat-row { display: grid; grid-template-columns: repeat(6, 1fr); border-top: 1px solid var(--line-strong); border-bottom: 1px solid var(--line-strong); margin-bottom: 24px; }
+/* The tally strip: six big numerals over their labels, with a red
+ * thread rule under the whole strip. */
+.stat-row { display: grid; grid-template-columns: repeat(6, 1fr); border-top: 1px solid var(--line-strong); border-bottom: 2px solid var(--accent); margin-bottom: 24px; }
 .stat { padding: 16px 20px; min-width: 0; border-left: 1px solid var(--line); }
 .stat:first-child { border-left: 0; padding-left: 4px; }
-.stat .stat-num { font-size: 20px; font-weight: 700; line-height: 1.1; }
+.stat .stat-num { font-size: 28px; font-weight: 700; line-height: 1.1; }
 .stat.attention .stat-num { color: var(--accent); }
 .stat .stat-label { font-size: 13px; color: var(--muted); margin-top: 2px; }
 
-.detail-layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0 24px; align-items: start; }
-.detail-rail { min-width: 0; }
+/* The detail reads top to bottom now: the actions first, full
+ * width, then the decisions and the open questions side by side. */
+.detail-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 0 32px; align-items: start; }
 
 .section { margin-bottom: 28px; }
 .section-head { display: flex; align-items: baseline; gap: 8px; margin-bottom: 4px; }
@@ -500,23 +543,26 @@ input::placeholder, textarea::placeholder { color: var(--muted); }
 .turn .turn-name { font-weight: 700; font-size: 13px; }
 .turn .turn-time { font-size: 13px; color: var(--muted); font-family: var(--mono); }
 
-/* ---------- method cards (new meeting) ---------- */
-/* The first method is the usual way in, so it takes the wider column.
- * Three equal cards with the same shape read as a template. */
-.method-grid { display: grid; grid-template-columns: 1.5fr 1fr 1fr; gap: 12px; margin-bottom: 24px; }
+/* ---------- method list (new meeting) ---------- */
+/* Three numbered rows down the page, not three cards across it. The
+ * number is the step, the tag is the reason to pick it. */
+.method-list { display: flex; flex-direction: column; gap: 12px; margin-bottom: 24px; }
 .method {
   border: 1px solid var(--line); border-radius: var(--radius);
   background: var(--sheet); padding: 16px; text-align: left;
-  display: flex; flex-direction: column; gap: 8px;
+  display: grid; grid-template-columns: 48px minmax(0, 1fr) auto; gap: 16px; align-items: start;
   position: relative;
   transition: border-color 120ms var(--ease-out), background-color 120ms var(--ease-out), transform 120ms var(--ease-out);
 }
 .method:active { transform: scale(0.98); }
 /* The chosen method is marked with the thread red border only. */
 .method.selected { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+.method-num { font-size: 20px; font-weight: 700; color: var(--accent); line-height: 1.2; padding-top: 2px; }
+.method-body { min-width: 0; }
+.method-body h3 { margin-bottom: 4px; }
 .method h3 { font-size: 15px; display: flex; align-items: center; gap: 8px; }
 .method p { font-size: 13px; color: var(--muted); line-height: 1.5; }
-.method .method-tag { font-size: 13px; font-weight: 700; color: var(--accent); }
+.method .method-tag { font-size: 13px; font-weight: 700; color: var(--accent); white-space: nowrap; padding-top: 2px; }
 
 /* ---------- settings ---------- */
 .dest-card { margin-bottom: 16px; }
@@ -612,40 +658,39 @@ details.help code { font-family: var(--mono); font-size: 13px; background: var(-
   .check:hover { border-color: var(--accent); }
 }
 
-/* ---------- wide detail: actions left, record right ---------- */
+/* ---------- wide detail: decisions and questions side by side ---------- */
 @media (min-width: 1080px) {
-  .detail-layout { grid-template-columns: minmax(0, 1fr) 320px; }
-  .detail-rail { position: sticky; top: 24px; }
+  .detail-cols { grid-template-columns: 1fr 1fr; }
 }
 
 /* ---------- mobile ---------- */
 @media (max-width: 860px) {
-  .shell { grid-template-columns: 1fr; }
-  .sidebar {
-    position: static; height: auto; flex-direction: column;
-    border-right: 0; border-bottom: 1px solid var(--line-strong);
-    padding: 16px; gap: 12px;
+  .topbar {
+    flex-wrap: wrap;
+    gap: 12px;
+    padding: 12px 16px;
   }
-  .sidebar-foot { display: none; }
-  /* The nav wraps onto two lines on a phone instead of scrolling
-   * sideways: every page stays visible, nothing hides past a scroll
-   * edge with no cue. */
-  .nav { flex-direction: row; flex-wrap: wrap; gap: 4px; }
-  .nav-label { display: none; }
-  .nav-item { width: auto; white-space: nowrap; }
-  .dest-list { display: none; }
-  .content { padding: 20px 16px 48px 32px; }
-  .content::before { left: 10px; }
-  .method-grid { grid-template-columns: 1fr; }
+  .topbar .nav { order: 3; flex-basis: 100%; flex-wrap: wrap; }
+  .dest-chips { display: none; }
+  .topbar-new { margin-left: auto; }
+  .content { padding: 20px 16px 48px; }
+  .app-foot { padding: 16px 16px 32px; }
+  .method { grid-template-columns: 32px minmax(0, 1fr); }
+  .method .method-tag { grid-column: 2; padding-top: 0; }
   .form-grid { grid-template-columns: 1fr; }
-  .row-item { grid-template-columns: 44px minmax(0, 1fr); gap: 12px; }
+  .row-item { grid-template-columns: 48px minmax(0, 1fr); gap: 12px; }
   /* On a phone the meeting name wraps onto two lines instead of
    * cutting off with an ellipsis: the name is the point of the row. */
-  .row-item .row-title { white-space: normal; }
+  .row-item .row-title { white-space: normal; font-size: 15px; }
   .row-date { padding-right: 0; }
+  .row-date b { font-size: 20px; }
   .row-counts { grid-column: 1 / -1; width: 100%; flex-wrap: wrap; }
   .stat-row { grid-template-columns: repeat(3, 1fr); }
   .stat:nth-child(4) { border-left: 0; padding-left: 4px; }
+  .stat .stat-num { font-size: 20px; }
+  .detail-cols { grid-template-columns: 1fr; }
+  .empty { grid-template-columns: 1fr; gap: 16px; padding: 24px 20px; }
+  .empty-scene { margin: 0 auto; }
   .kv { grid-template-columns: 1fr; gap: 2px; }
   .kv dd { margin-bottom: 8px; }
   input, select, textarea { font-size: 16px; }

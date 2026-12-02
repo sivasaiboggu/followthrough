@@ -1,4 +1,4 @@
-// FollowThrough UI. Plain views, no framework: the sidebar nav, the
+// FollowThrough UI. Plain views, no framework: the top bar nav, the
 // meetings list, the meeting detail, the new-meeting flow, the
 // needs-attention list, and settings. Every control does what it says;
 // nothing here is a placeholder.
@@ -118,6 +118,7 @@ function route() {
   void content.offsetWidth;
   content.classList.add('view-enter');
   content.querySelector('.ledger.thread')?.classList.add('draw-in');
+  content.querySelector('.row-list.thread')?.classList.add('draw-in');
 }
 
 function setActiveNav(view) {
@@ -138,7 +139,7 @@ function renderDestList() {
   const rows = Object.entries(DESTINATIONS).map(([key, def]) => {
     const configured = def.hasToken(settings);
     const label = configured ? (settings.demoMode ? 'Demo' : 'Connected') : 'Not set';
-    return `<div class="dest-row">${def.name}<span class="dest-state">${label}</span></div>`;
+    return `<span class="dest-chip${configured ? ' on' : ''}">${def.name}<span class="dest-state">${label}</span></span>`;
   }).join('');
   $('#dest-list').innerHTML = rows;
 }
@@ -238,18 +239,21 @@ function renderMeetings() {
       ${filters}
     </div>
     ${list.length === 0 ? `
-      <div class="empty">
-        ${meetings.length === 0 ? `${emptyScene()}<div class="margin-note">a fresh page</div>` : ''}
+      <div class="empty${meetings.length === 0 ? '' : ' plain'}">
+        ${meetings.length === 0 ? `${emptyScene()}` : ''}
+        <div class="empty-copy">
+        ${meetings.length === 0 ? '<div class="margin-note">a fresh page</div>' : ''}
         <h3>${meetings.length === 0 ? riseWords('No meetings yet') : 'Nothing matches that filter'}</h3>
         <p>${meetings.length === 0
           ? 'Open a fresh page: paste a transcript, upload a recording, or try the sample meeting. FollowThrough pulls out the decisions, the action items, and the open questions, and nothing gets forgotten.'
           : q ? `Nothing matches “${esc(state.search.trim())}”. Try a different filter, or clear the search.` : 'Try a different filter, or clear the search.'}</p>
         ${meetings.length === 0 ? '<button type="button" class="btn btn-primary" data-action="load-sample">Try the sample meeting</button>' : q ? '<button type="button" class="btn" data-action="clear-search">Clear search</button>' : ''}
+        </div>
       </div>` : `
-      <div class="row-list">
-        ${list.map((m) => {
+      <div class="row-list thread">
+        ${list.map((m, i) => {
           const needs = m.actions.filter((a) => a.status !== 'done' && (a.needsOwner || a.needsDate)).length;
-          return `<button type="button" class="row-item" data-action="open-meeting" data-id="${m.id}">
+          return `<button type="button" class="row-item" data-action="open-meeting" data-id="${m.id}" style="--knot-delay:${i * 40}ms}">
             ${dateBlock(m.date)}
             <span class="row-main">
               <span class="row-title">${esc(m.title)}</span>
@@ -398,26 +402,22 @@ function renderDetail(id) {
       <p>${esc(m.recap)}</p>
     </div>
 
-    <div class="detail-layout">
-      <div class="detail-main">
-        <div class="section">
-          <div class="section-head"><h2>What needs doing</h2><span class="count num">${m.actions.length}</span></div>
-          ${m.actions.length === 0 ? '<p class="muted">No actions came out of this meeting.</p>' : `<div class="ledger thread">${m.actions.map((a, i) => actionRow(m, a, i)).join('')}</div>`}
-        </div>
+    <div class="section">
+      <div class="section-head"><h2>What needs doing</h2><span class="count num">${m.actions.length}</span></div>
+      ${m.actions.length === 0 ? '<p class="muted">No actions came out of this meeting.</p>' : `<div class="ledger thread">${m.actions.map((a, i) => actionRow(m, a, i)).join('')}</div>`}
+    </div>
+
+    <div class="detail-cols">
+      <div class="section">
+        <div class="section-head"><h2>Decisions</h2><span class="count num">${m.decisions.length}</span></div>
+        ${m.decisions.length === 0 ? '<p class="muted">No decisions were stated plainly in this meeting.</p>' : `<div class="ledger">${m.decisions.map((d) => `
+          <div class="decision-item">${esc(d.text)}<div class="who">${d.speaker ? `${esc(d.speaker)}: ` : ''}“${esc(d.source)}”</div></div>`).join('')}</div>`}
       </div>
 
-      <div class="detail-rail">
-        <div class="section">
-          <div class="section-head"><h2>Decisions</h2><span class="count num">${m.decisions.length}</span></div>
-          ${m.decisions.length === 0 ? '<p class="muted">No decisions were stated plainly in this meeting.</p>' : `<div class="ledger">${m.decisions.map((d) => `
-            <div class="decision-item">${esc(d.text)}<div class="who">${d.speaker ? `${esc(d.speaker)}: ` : ''}“${esc(d.source)}”</div></div>`).join('')}</div>`}
-        </div>
-
-        <div class="section">
-          <div class="section-head"><h2>Open questions</h2><span class="count num">${m.questions.length}</span></div>
-          ${m.questions.length === 0 ? '<p class="muted">No open questions.</p>' : `<div class="ledger">${m.questions.map((q) => `
-            <div class="question-item">${esc(q.text)}?<div class="who">${q.speaker ? `Asked by ${esc(q.speaker)}: ` : ''}“${esc(q.source)}”</div></div>`).join('')}</div>`}
-        </div>
+      <div class="section">
+        <div class="section-head"><h2>Open questions</h2><span class="count num">${m.questions.length}</span></div>
+        ${m.questions.length === 0 ? '<p class="muted">No open questions.</p>' : `<div class="ledger">${m.questions.map((q) => `
+          <div class="question-item">${esc(q.text)}?<div class="who">${q.speaker ? `Asked by ${esc(q.speaker)}: ` : ''}“${esc(q.source)}”</div></div>`).join('')}</div>`}
       </div>
     </div>
 
@@ -457,20 +457,29 @@ function renderNew() {
       </div>
     </div>
 
-    <div class="method-grid">
+    <div class="method-list">
       <button type="button" class="method ${method === 'paste' ? 'selected' : ''}" data-action="set-method" data-value="paste">
-        <h3>Paste a transcript</h3>
-        <p>Copy the transcript from Zoom, Meet, Teams, or your notes app. Lines like “Priya: …” are read as turns.</p>
+        <span class="method-num" aria-hidden="true">1</span>
+        <span class="method-body">
+          <h3>Paste a transcript</h3>
+          <p>Copy the transcript from Zoom, Meet, Teams, or your notes app. Lines like “Priya: …” are read as turns.</p>
+        </span>
         <span class="method-tag">Fastest</span>
       </button>
       <button type="button" class="method ${method === 'audio' ? 'selected' : ''}" data-action="set-method" data-value="audio">
-        <h3>Upload audio or a file</h3>
-        <p>Drop a recording, a .vtt/.srt caption file, or a .txt transcript. Dictate live with the microphone when the browser supports it.</p>
+        <span class="method-num" aria-hidden="true">2</span>
+        <span class="method-body">
+          <h3>Upload audio or a file</h3>
+          <p>Drop a recording, a .vtt/.srt caption file, or a .txt transcript. Dictate live with the microphone when the browser supports it.</p>
+        </span>
         <span class="method-tag">Recording</span>
       </button>
       <button type="button" class="method ${method === 'join' ? 'selected' : ''}" data-action="set-method" data-value="join">
-        <h3>Join a call</h3>
-        <p>Ask the bot to join a Zoom, Meet, or Teams call. It needs a bot token. This page says exactly where it goes.</p>
+        <span class="method-num" aria-hidden="true">3</span>
+        <span class="method-body">
+          <h3>Join a call</h3>
+          <p>Ask the bot to join a Zoom, Meet, or Teams call. It needs a bot token. This page says exactly where it goes.</p>
+        </span>
         <span class="method-tag">Needs a token</span>
       </button>
     </div>
@@ -640,10 +649,12 @@ function renderAttention() {
     ${items.length === 0 ? `
       <div class="empty">
         ${emptyScene()}
+        <div class="empty-copy">
         <div class="margin-note">all caught up</div>
         <h3>${riseWords('Nothing needs attention')}</h3>
         <p>Every open action has an owner and a due date. New meetings land here when something is missing.</p>
         <a class="btn btn-primary" href="#/meetings">Back to meetings</a>
+        </div>
       </div>` : `<div class="ledger thread">${items.map(({ meeting: m, action: a }, i) => `
       <div class="ledger-item" style="--knot-delay:${i * 40}ms">
         <h3>${esc(a.task)}</h3>

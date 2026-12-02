@@ -39,11 +39,23 @@ test('prefers-reduced-motion switches motion off', () => {
   assert.match(css, /transition-duration:\s*0\.01ms/);
 });
 
-test('notebook identity hooks exist: margin line, thread draw, strike draw, filed stamp', () => {
-  for (const hook of ['.content::before', '.ledger.thread', '.ledger.thread.draw-in::before', '.action-task.draw::after', '.file-stamp', '.card.recap', '.skeleton']) {
+test('rework identity hooks exist: top bar, page rule, thread spine, strike draw, filed stamp', () => {
+  for (const hook of ['.topbar', '.page-head', '.row-list.thread', '.row-list.thread.draw-in::before', '.ledger.thread', '.ledger.thread.draw-in::before', '.action-task.draw::after', '.file-stamp', '.card.recap', '.skeleton', '.detail-cols', '.method-list', '.empty-copy', '.app-foot', '.dest-chip']) {
     assert.ok(css.includes(hook), `missing ${hook} in styles.css`);
   }
   assert.ok(html.includes('class="skeleton"'), 'no skeleton markup in index.html');
+  assert.ok(html.includes('<header class="topbar">'), 'no top bar in index.html');
+  assert.ok(html.includes('class="app-foot"'), 'no app footer in index.html');
+  // The sidebar and the margin line are gone: the desk is a top bar
+  // now, and the page head carries the red rule instead.
+  assert.ok(!html.includes('<aside'), 'sidebar markup is still in index.html');
+  assert.ok(!html.includes('sidebar-foot'), 'sidebar footer is still in index.html');
+  assert.doesNotMatch(css, /\.content::before/);
+  assert.doesNotMatch(css, /\.sidebar/);
+  assert.doesNotMatch(css, /\.nav-label/);
+  assert.doesNotMatch(css, /\.dest-row/);
+  assert.doesNotMatch(css, /\.method-grid/);
+  assert.doesNotMatch(css, /\.detail-rail/);
 });
 
 test('palette is the brief palette: manila paper, dark ink, one red thread', () => {
@@ -124,23 +136,32 @@ test('check box keeps a 44px tap target on a phone', () => {
   assert.match(css, /\.check::after\s*\{[^}]*inset: -12px/);
 });
 
-test('type scale is four sizes: display 24, heading 20, body 15, small 13', () => {
+test('type scale is four sizes: display 28, heading 20, body 15, small 13', () => {
   const sizes = new Set([...css.matchAll(/font-size:\s*([\d.]+)px/g)].map((m) => m[1]));
   // 16px appears only in the phone media query, where it stops iOS
   // zooming the page when an input takes focus.
-  assert.deepEqual([...sizes].sort((a, b) => a - b), ['13', '15', '16', '20', '24']);
-  assert.ok(css.includes('.page-head h1 { font-size: 24px;'), 'h1 is not the 24px display size');
-  assert.ok(css.includes('.stat .stat-num { font-size: 20px;'), 'stat number is not the 20px heading size');
+  assert.deepEqual([...sizes].sort((a, b) => a - b), ['13', '15', '16', '20', '28']);
+  assert.ok(css.includes('.page-head h1 { font-size: 28px;'), 'h1 is not the 28px display size');
+  assert.ok(css.includes('.stat .stat-num { font-size: 28px;'), 'stat number is not the 28px display size');
+  assert.ok(css.includes('.row-date b { display: block; font-size: 28px;'), 'meeting day numeral is not the 28px display size');
 });
 
 test('no negative letter spacing on headings or the brand', () => {
   assert.doesNotMatch(css, /letter-spacing:\s*-/);
 });
 
-test('nav rhythm: rows gap 4px, section labels 24 above and 8 below', () => {
+test('top bar rhythm: tabs gap 4px, open tab marked with a red rule, destination chips on the right', () => {
   assert.match(css, /\.nav\s*\{[^}]*gap: 4px/);
-  assert.match(css, /\.nav-label\s*\{[^}]*margin: 20px 0 4px/);
-  assert.match(css, /\.nav-label:first-child\s*\{[^}]*margin-top: 0/);
+  assert.match(css, /\.nav-item\.active\s*\{[^}]*border-bottom-color: var\(--accent\)/);
+  assert.match(css, /\.topbar\s*\{[^}]*gap: 24px/);
+  assert.match(css, /\.dest-chips\s*\{[^}]*margin-left: auto/);
+  assert.ok(app.includes('class="dest-chip'), 'destination chips are not rendered by renderDestList');
+  assert.ok(app.includes('class="topbar-new"') || html.includes('topbar-new'), 'no New meeting button in the top bar');
+});
+
+test('page head carries the red rule, stat strip carries one under the tally', () => {
+  assert.match(css, /\.page-head\s*\{[^}]*border-bottom: 2px solid var\(--accent\)/);
+  assert.match(css, /\.stat-row\s*\{[^}]*border-bottom: 2px solid var\(--accent\)/);
 });
 
 test('one human date per action: no duplicate date text, no repeated needs pills', () => {
@@ -203,7 +224,7 @@ test('empty headline rises word at a time, arch floats gently, both stop under r
 test('meeting figures read like a tally: 15px bold numerals in the row counts, air in the stat row', () => {
   assert.match(css, /\.row-count b \{[^}]*font-size: 15px/);
   assert.match(css, /\.stat \{[^}]*padding: 16px 20px/);
-  assert.ok(css.includes('.stat .stat-num { font-size: 20px;'), 'stat number is not the 20px heading size');
+  assert.ok(css.includes('.stat .stat-num { font-size: 28px;'), 'stat number is not the 28px display size');
 });
 
 test('meeting dates read in words on the page heads, not as ISO', () => {
@@ -235,9 +256,36 @@ test('arch scene is drawn around the thread: bookmark ribbon on the page, light 
   }
 });
 
-test('empty states sit as one centred page, not a wide field', () => {
-  assert.match(css, /\.empty \{[^}]*max-width: 680px/);
-  assert.match(css, /\.empty \{[^}]*margin-left: auto; margin-right: auto/);
+test('empty states open as one page, arch beside the words', () => {
+  assert.match(css, /\.empty\s*\{[^}]*grid-template-columns: 280px minmax\(0, 1fr\)/);
+  assert.match(css, /\.empty\s*\{[^}]*max-width: 880px/);
+  assert.match(css, /\.empty\.plain\s*\{[^}]*grid-template-columns: 1fr/);
+  assert.ok(app.includes('class="empty-copy"'), 'empty states have no copy column');
+  assert.ok(app.includes('class="empty plain"') || app.includes("empty${meetings.length === 0 ? '' : ' plain'}"), 'filter empty state is not plain');
+});
+
+test('meetings read as dated ledger entries on a thread spine', () => {
+  assert.match(css, /\.row-list\.thread\s*\{[^}]*padding-left: 24px/);
+  assert.match(css, /\.row-list\.thread::before\s*\{[^}]*background: var\(--accent\)/);
+  assert.match(css, /\.row-item \.row-title \{[^}]*font-size: 20px/);
+  assert.ok(app.includes('class="row-list thread"'), 'meetings list is not on the thread spine');
+  assert.ok(app.includes('knot-delay:${i * 40}ms'), 'meeting row knot stagger is not 40ms');
+});
+
+test('detail reads top to bottom: actions first, decisions and questions side by side', () => {
+  assert.match(css, /\.detail-cols\s*\{[^}]*grid-template-columns: 1fr 1fr/);
+  assert.ok(app.includes('class="detail-cols"'), 'detail has no side-by-side columns');
+  assert.doesNotMatch(app, /detail-rail/);
+  assert.doesNotMatch(app, /detail-main/);
+  const detail = app.slice(app.indexOf('function renderDetail'), app.indexOf('function suggestionsPanel'));
+  assert.ok(detail.indexOf('What needs doing') < detail.indexOf('detail-cols'), 'actions do not come before the columns');
+});
+
+test('new meeting methods are numbered rows down the page', () => {
+  assert.match(css, /\.method-list\s*\{[^}]*flex-direction: column/);
+  assert.match(css, /\.method\s*\{[^}]*grid-template-columns: 48px minmax\(0, 1fr\) auto/);
+  assert.ok(app.includes('class="method-list"'), 'methods are not a list');
+  for (const n of ['1', '2', '3']) assert.ok(app.includes(`class="method-num" aria-hidden="true">${n}`), `method number ${n} is missing`);
 });
 
 test('empty meetings paragraph opens with the fresh page', () => {
