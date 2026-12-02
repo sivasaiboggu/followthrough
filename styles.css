@@ -1,5 +1,5 @@
-/* Hallmark stamp: followthrough wave 5 notebook redesign, 1 Dec 2026. */
-/* Critique: wave 4 read as a notebook, but the date was printed twice on every action, the method cards were three equal boxes, and the empty states were bare text. Wave 5 keeps the notebook and deepens it: one human date per action, a wider first method, a pressed flower scene and a handwritten margin note where a page is fresh. Waivers: Hallmark F7 only (one shared control recipe, deliberate); full list in docs/redesign/wave4/README.md and docs/redesign/wave5/README.md. */
+/* Hallmark stamp: followthrough wave 7 notebook redesign, 2 Dec 2026. */
+/* Critique: wave 6 gave the empty states their arch, but the lamp light hung as one big pale disc, the notebook sat small, and the red thread, the signature, was a thin wavy line low in the arch that was easy to miss. Wave 7 redraws the arch around the thread: the notebook is bigger, the thread marks the right page as a bookmark ribbon with a knot, the lamp light pools on the desk, the stray dots outside the arch are gone, and the empty states sit as one centred page. Movement is now the project's own slow-float curve, not the shared token. Waivers: Hallmark F7 only (one shared control recipe, deliberate); full list in docs/redesign/wave4/README.md and docs/redesign/wave5/README.md. */
 /* FollowThrough design tokens, per the design playbook.
  * One interface font: Courier Prime, system mono fallback when offline.
  * One script accent, for handwritten margin notes in empty
@@ -40,7 +40,7 @@
   --font: 'Courier Prime', 'Courier New', ui-monospace, Menlo, Consolas, monospace;
   --mono: 'Courier Prime', 'Courier New', ui-monospace, Menlo, Consolas, monospace;
   --script: 'Caveat', cursive; /* handwritten margin notes only, empty states; never chrome or body copy */
-  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1); /* the project's own slow-float curve: a long soft landing. It replaces the shared unslop token (0.22, 1, 0.36, 1) used in waves 5 and 6, because this notebook floats and the token does not. Exactly one curve in this project. */
   --knot-delay: 0ms; /* default stagger for thread knots; rows set their own */
   --wi: 0; /* default word index for the empty-state headline rise; each word sets its own */
 }
@@ -289,16 +289,22 @@ input::placeholder, textarea::placeholder { color: var(--muted); }
 .chip.active { background: var(--ink); color: var(--on-accent); border-color: var(--ink); }
 
 /* ---------- empty states: the fresh page ---------- */
+/* One centred page, not a wide field: the box is capped at 680px so
+ * the arch, the margin note, the headline and the one button sit
+ * together as a single composed page. */
 .empty {
   border: 1px dashed var(--line-strong); border-radius: var(--radius);
   padding: 48px 24px; text-align: center; background: var(--sheet);
+  max-width: 680px; margin-left: auto; margin-right: auto;
 }
 .empty-scene { display: block; width: 100%; max-width: 300px; height: auto; margin: 0 auto 16px; }
-/* The arch floats gently, 7s, 4px, transform only: the one looping
+/* The arch floats gently, 9s, 4px, transform only: the one looping
  * motion this screen carries besides the live sending spinner, placed
- * by the PinUI storybook-hero reference. It stops under
+ * by the PinUI storybook-hero reference. Slow and floaty is this
+ * project's movement personality, so the float is slower than the
+ * 7s of wave 6. It stops under
  * prefers-reduced-motion, like everything else. */
-.empty-scene.arch { animation: arch-float 7s var(--ease-out) infinite alternate; }
+.empty-scene.arch { animation: arch-float 9s var(--ease-out) infinite alternate; }
 @keyframes arch-float {
   from { transform: translateY(0); }
   to { transform: translateY(-4px); }

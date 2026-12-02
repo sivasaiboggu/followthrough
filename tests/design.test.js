@@ -166,8 +166,15 @@ test('empty-state scene stays inside the scene: sage and rose nowhere else', () 
   assert.equal(app.match(/emptyScene\(\)/g).length, 3, 'scene helper must be defined once and used in the two empty states');
 });
 
-test('motion curve matches the unslop token', () => {
-  assert.match(css, /--ease-out: cubic-bezier\(0\.22, 1, 0\.36, 1\)/);
+test('motion curve is the project’s own slow-float curve, not the shared token', () => {
+  // Wave 7: Slow and floaty is this project's movement personality, so
+  // the one curve is cubic-bezier(0.16, 1, 0.3, 1), a long soft
+  // landing, instead of the shared unslop token (0.22, 1, 0.36, 1)
+  // used in waves 5 and 6. Exactly one curve in this project.
+  assert.match(css, /--ease-out: cubic-bezier\(0\.16, 1, 0\.3, 1\)/);
+  assert.doesNotMatch(css, /cubic-bezier\(0\.22, 1, 0\.36, 1\)/);
+  const curves = new Set([...css.matchAll(/cubic-bezier\([^)]*\)/g)].map((m) => m[0]));
+  assert.equal(curves.size, 1, 'more than one easing curve in styles.css');
 });
 
 test('empty states carry one framed arch: lamplit room, notebook, thread, pressed flower', () => {
@@ -188,7 +195,7 @@ test('empty headline rises word at a time, arch floats gently, both stop under r
   assert.match(css, /animation: word-rise 400ms var\(--ease-out\)/);
   assert.match(css, /animation-delay: calc\(var\(--wi, 0\) \* 50ms\)/);
   assert.match(css, /@keyframes word-rise\s*\{[^}]*transform: translateY\(110%\)/);
-  assert.match(css, /animation: arch-float 7s var\(--ease-out\) infinite alternate/);
+  assert.match(css, /animation: arch-float 9s var\(--ease-out\) infinite alternate/);
   assert.match(css, /@keyframes arch-float\s*\{[^}]*transform: translateY\(0\)/);
   assert.match(css, /\.empty-scene\.arch, \.rise-words \.w > span \{ animation: none; \}/);
 });
@@ -209,4 +216,30 @@ test('footer note carries the sepia editorial treatment', () => {
   assert.match(css, /\.footer-note \{[^}]*background: var\(--sheet-soft\)/);
   assert.match(css, /\.footer-note \{[^}]*border-top: 3px double var\(--line-strong\)/);
   assert.match(css, /\.footer-note \{[^}]*padding: 16px/);
+});
+
+test('arch scene is drawn around the thread: bookmark ribbon on the page, light pooled on the desk', () => {
+  // The thread marks the right page itself: a ribbon from the top of
+  // the page down past its bottom edge, with a knot at the tip.
+  assert.ok(app.includes('M196,170 L202,170 L202,218 L199,222 L196,218 Z'), 'thread bookmark ribbon is missing from the arch room');
+  assert.ok(app.includes('cx="199" cy="222"'), 'bookmark knot is missing from the arch room');
+  // The lamp light pools on the desk instead of hanging as one big disc.
+  assert.ok(app.includes('<ellipse cx="160" cy="216" rx="84" ry="5"'), 'light pool on the desk is missing');
+  assert.doesNotMatch(app, /cy="104" r="56"/);
+  // The notebook is bigger, so the page is the subject of the room.
+  assert.ok(app.includes('<rect x="100" y="170" width="56" height="44"'), 'left notebook page is not the bigger wave-7 page');
+  assert.ok(app.includes('<rect x="160" y="170" width="56" height="44"'), 'right notebook page is not the bigger wave-7 page');
+  // The four stray dots outside the arch are gone.
+  for (const dot of ['cx="20" cy="64"', 'cx="300" cy="88"', 'cx="296" cy="196"', 'cx="24" cy="180"']) {
+    assert.ok(!app.includes(dot), `stray dot ${dot} is still in the scene`);
+  }
+});
+
+test('empty states sit as one centred page, not a wide field', () => {
+  assert.match(css, /\.empty \{[^}]*max-width: 680px/);
+  assert.match(css, /\.empty \{[^}]*margin-left: auto; margin-right: auto/);
+});
+
+test('empty meetings paragraph opens with the fresh page', () => {
+  assert.ok(app.includes('Open a fresh page: paste a transcript'), 'empty meetings copy does not open with the fresh page');
 });
