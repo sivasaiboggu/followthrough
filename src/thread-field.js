@@ -1,5 +1,5 @@
 // The Thread Remembers: a seeded generative field for the FollowThrough
-// hero. Ink strokes drift along a slow sine current; three red threads
+// hero. Ink strokes drift along a slow sine current; three green threads
 // weave through them and stay whole. Same seed, same page, every time.
 // Philosophy: docs/redesign/wave8/thread-philosophy.md
 //
@@ -20,8 +20,8 @@ export const THREAD_DEFAULTS = Object.freeze({
   color: 'both', // 'ink' | 'thread' | 'both'
 });
 
-const INK = '42, 38, 32';
-const THREAD = '168, 50, 38';
+const INK = '12, 28, 22';
+const THREAD = '0, 121, 72';
 
 function mulberry32(seed) {
   let a = seed >>> 0;
@@ -91,7 +91,7 @@ export function createThreadField(canvas, opts = {}) {
 
   function spawnThread() {
     // Threads start anywhere on the page and run mostly across it,
-    // the way a bookmark ribbon runs across an open notebook.
+    // the way a thread runs across the tray.
     const x = rng() * w * 0.6;
     const y = h * (0.2 + rng() * 0.6);
     return { x, y, pts: [[x, y]], step: 1.4 + rng() * 0.8, width: 1.6 + rng() * 0.6 };
@@ -109,7 +109,7 @@ export function createThreadField(canvas, opts = {}) {
     ctx.lineCap = 'round';
     // Fade the page a touch each frame so strokes leave a soft trail
     // instead of piling up into a solid block.
-    ctx.fillStyle = 'rgba(245, 239, 227, 0.08)';
+    ctx.fillStyle = 'rgba(250, 247, 239, 0.08)';
     ctx.fillRect(0, 0, w, h);
     if (params.color !== 'thread') {
       ctx.lineWidth = 1;
@@ -167,7 +167,7 @@ export function createThreadField(canvas, opts = {}) {
     canvas.width = Math.round(w * dpr);
     canvas.height = Math.round(h * dpr);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    ctx.fillStyle = '#F5EFE3';
+    ctx.fillStyle = '#FAF7EF';
     ctx.fillRect(0, 0, w, h);
     reset();
     // Warm the field up before the first paint, so the page arrives

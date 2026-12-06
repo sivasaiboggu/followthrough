@@ -9,7 +9,9 @@
     "fonts": "node scripts/bundle-fonts.mjs",
     "test": "node --test tests/*.test.js"
   },
-  "dependencies": {
-    "@fontsource/caveat": "^5.3.0"
+  "devDependencies": {
+    "@fontsource/dm-mono": "^5.3.0",
+    "@fontsource/instrument-sans": "^5.3.0",
+    "@fontsource/schibsted-grotesk": "^5.3.0"
   }
 }

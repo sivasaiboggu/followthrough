@@ -1,15 +1,22 @@
-/* FollowThrough landing page. Tokens come from styles.css; this sheet
-   only lays out the landing. Type scale here: display 56/40, heading
-   20, body 15, small 13. The dealt desk hero said 64 for the h1,
-   but Courier Prime is a wider face than the dealt pairing, so the h1
-   steps down to 56 to hold three lines in the sheet. */
+/* Hallmark · shape: Narrative Workflow · genre: modern-minimal · theme: Dose (deal 1/3, seed followthrough-habit-follow-through-tracker-e642·7ad78686·2026-12-05·r0) · job: try · draw: d66c06
+ * hero: Poster · nav: floating pill · footer: colophon block · imagery: field canvas + 1 photograph (Unsplash, Andres Molina) · signature: the week tray, a seven-compartment organiser with a green DONE stamp · dose: white
+ * axes: light/grotesk-sans/chromatic-green · posture: committed · contrast: pass · fold: pass · v2.0.0 */
+/* Hallmark · pre-emit critique: P4 H4 E4 S4 R4 V5 · weakest: S, a tracker could look like any productivity tool; the tray and the stamp make it a pharmacy of follow-through */
+/* Hallmark · dismissed 76 · the record photo comes from the wave 9 brand skill, curl-verified, photographer credited in the footer */
+/* Hallmark · answered F4 · one filled primary per screen: the second hero action is an outlined key, not a filled one */
+/* FollowThrough landing page. Tokens come from styles.css and
+   tokens.css; this sheet only lays out the landing. Type scale here:
+   display 56/40, section heads 40/32, heading 20, body 16, small 13.
+   The dealt desk hero said 64 for the h1, but Schibsted Grotesk is a
+   wider face than the dealt pairing, so the h1 steps down to 56 to
+   hold three lines in the sheet. */
 
 .land-wrap {
   max-width: 1280px;
   margin-left: auto;
   margin-right: auto;
-  padding-left: 80px;
-  padding-right: 80px;
+  padding-left: var(--space-2xl);
+  padding-right: var(--space-2xl);
 }
 
 .visually-hidden {
@@ -21,34 +28,40 @@
   white-space: nowrap;
 }
 
-/* Nav */
+/* Nav: a floating pill over the hero. The brand and one action, in a
+   white pill with a hairline and a soft lift. It sticks 12px down
+   from the top, never at 0, so it never shares a sticky edge with
+   anything else on the page. */
 
 .land-nav {
-  border-bottom: 1px solid var(--line);
-  background: var(--paper);
+  position: sticky;
+  top: 12px;
+  z-index: 30;
+  background: transparent;
+  border: 0;
 }
 
 .land-nav-in {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 24px;
-  min-height: 72px;
-  padding-top: 12px;
-  padding-bottom: 12px;
+  gap: var(--space-lg);
+  min-height: 64px;
+  padding: var(--space-xs) var(--space-sm) var(--space-xs) var(--space-lg);
+  background: var(--sheet);
+  border: 1px solid var(--line);
+  border-radius: 999px;
 }
 
 .land-nav nav {
   display: flex;
   align-items: center;
-  gap: 24px;
+  gap: var(--space-lg);
 }
 
-/* The app brand stacks name over tag and carries its own rule; the
-   landing nav keeps the stack but drops the rule. */
 .land-nav .brand {
   border-bottom: none;
-  padding-bottom: 4px;
+  padding-bottom: var(--space-2xs);
 }
 
 .land-nav .brand-name,
@@ -57,21 +70,26 @@
 .land-nav-link {
   color: var(--ink-soft);
   text-decoration: none;
-  font-size: 15px;
+  font-size: 16px;
 }
 
 .land-nav-link:hover { color: var(--accent); text-decoration: underline; }
 
-/* Hero: the desk. The generative field fills the whole hero like a
-   desk surface; three paper pieces lie on it: the sheet with the
-   headline, the notebook window, and the thread timeline strip. The
-   field shows through the gaps between the pieces. */
+/* Hero: Poster. The generative field fills the whole hero like a desk
+   surface in window light; three paper pieces lie on it: the sheet
+   with the headline, the tray window with the sample meeting, and the
+   thread timeline strip showing the result. The headline sits on
+   paper, never on the canvas, so it stays readable at every seed. */
 
 .hero {
   border-bottom: 1px solid var(--line);
   position: relative;
   overflow: hidden;
   background: var(--paper);
+  min-height: 92dvh;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
 }
 
 .hero > canvas {
@@ -85,21 +103,21 @@
   position: relative;
   display: grid;
   grid-template-columns: repeat(12, 1fr);
-  gap: 32px;
+  gap: var(--space-lg);
   align-items: stretch;
-  padding-top: 48px;
-  padding-bottom: 32px;
+  padding-top: var(--space-xl);
+  padding-bottom: var(--space-md);
 }
 
-/* The sheet: the headline lies on paper over the field, with the red
+/* The sheet: the headline lies on paper over the field, with the green
    thread drawn down its left edge on load. */
 .hero-sheet {
   grid-column: 1 / 8;
   position: relative;
   background: var(--sheet);
   border: 1px solid var(--line-strong);
-  border-radius: 4px;
-  padding: 32px 32px 32px 48px;
+  border-radius: var(--radius);
+  padding: var(--space-lg) var(--space-lg) var(--space-lg) var(--space-xl);
   display: flex;
   flex-direction: column;
   justify-content: center;
@@ -126,24 +144,21 @@
 .hero-pill {
   display: inline-block;
   font-size: 13px;
-  font-weight: 700;
-  color: var(--accent);
+  font-weight: 500;
+  color: var(--accent-hover);
   border: 1px solid var(--accent-line);
   background: var(--accent-soft);
   border-radius: 999px;
-  padding: 4px 12px;
-  margin: 0 0 20px;
-}
-
-.hero-note {
-  margin: 0 0 4px;
+  padding: var(--space-2xs) var(--space-sm);
+  margin: 0 0 var(--space-lg);
 }
 
 .hero-sheet h1 {
+  font-family: var(--display);
   font-size: 56px;
   line-height: 1.02;
   font-weight: 700;
-  margin: 0 0 16px;
+  margin: 0 0 var(--space-md);
   max-width: 15ch;
 }
 
@@ -151,21 +166,29 @@
   font-size: 20px;
   line-height: 1.5;
   color: var(--ink-soft);
-  margin: 0 0 28px;
+  margin: 0 0 var(--space-lg);
   max-width: 42ch;
 }
 
 .hero-actions {
   display: flex;
   flex-wrap: wrap;
-  gap: 12px;
-  margin: 0 0 24px;
+  gap: var(--space-sm);
+  margin: 0 0 var(--space-lg);
+}
+
+/* One filled primary per screen: the second hero action is an
+ * outlined key, clear fill, strong hairline, no bottom rim. */
+.hero-actions .btn:not(.btn-primary) {
+  background: transparent;
+  border-color: var(--line-strong);
+  box-shadow: none;
 }
 
 .btn-hero {
   height: 44px;
-  padding: 0 20px;
-  font-size: 15px;
+  padding: 0 var(--space-lg);
+  font-size: 16px;
 }
 
 .hero-proof {
@@ -175,26 +198,29 @@
   max-width: 52ch;
 }
 
-/* The notebook window: the sample meeting as a page on the desk. */
+/* The tray window: the sample meeting as a tray compartment on the
+   desk, its three actions laid out as doses. */
 .hero-window {
   grid-column: 8 / 13;
   position: relative;
   background: var(--sheet);
   border: 1px solid var(--line-strong);
-  border-radius: 4px;
-  padding: 20px;
+  border-radius: var(--radius);
+  padding: var(--space-lg);
   align-self: center;
 }
 
-.hero-window-head { margin-bottom: 16px; }
+.hero-window-head { margin-bottom: var(--space-md); }
 
 .hero-window-title {
-  font-size: 15px;
+  font-family: var(--display);
+  font-size: 16px;
   font-weight: 700;
-  margin: 0 0 4px;
+  margin: 0 0 var(--space-2xs);
 }
 
 .hero-window-sub {
+  font-family: var(--mono);
   font-size: 13px;
   color: var(--muted);
   margin: 0;
@@ -211,10 +237,10 @@
   position: relative;
   display: grid;
   grid-template-columns: 1fr auto;
-  gap: 2px 12px;
-  padding: 12px 0 12px 20px;
+  gap: var(--space-3xs) var(--space-sm);
+  padding: var(--space-sm) 0 var(--space-sm) var(--space-lg);
   border-bottom: 1px solid var(--line);
-  font-size: 15px;
+  font-size: 16px;
 }
 
 .hero-row-thread {
@@ -230,30 +256,30 @@
 .hero-rows li:last-child .hero-row-thread { bottom: 12px; }
 
 .hero-row-task { grid-column: 1; }
-.hero-row-who { grid-column: 2; grid-row: 1; color: var(--accent); font-weight: 700; }
-.hero-row-when { grid-column: 1; color: var(--muted); font-size: 13px; }
+.hero-row-who { grid-column: 2; grid-row: 1; color: var(--accent); font-weight: 500; }
+.hero-row-when { grid-column: 1; color: var(--muted); font-family: var(--mono); font-size: 13px; }
 
 /* The thread timeline strip: the result, laid out as three knots on
    one line across the foot of the desk. */
 .hero-strip-wrap {
   position: relative;
-  padding-bottom: 48px;
+  padding-bottom: var(--space-lg);
 }
 
 .hero-strip {
   display: flex;
   align-items: center;
-  gap: 24px;
+  gap: var(--space-lg);
   background: var(--sheet);
   border: 1px solid var(--line-strong);
   border-top: 2px solid var(--accent);
-  border-radius: 4px;
-  padding: 16px 20px;
+  border-radius: var(--radius);
+  padding: var(--space-md) var(--space-lg);
 }
 
 .hero-strip-title {
-  font-size: 15px;
-  font-weight: 700;
+  font-size: 16px;
+  font-weight: 500;
   margin: 0;
   flex: none;
 }
@@ -264,13 +290,13 @@
   padding: 0;
   display: flex;
   flex-wrap: wrap;
-  gap: 8px 32px;
-  font-size: 15px;
+  gap: var(--space-xs) var(--space-lg);
+  font-size: 16px;
   flex: 1;
 }
 
 .hero-strip-steps li {
-  padding: 4px 0 4px 24px;
+  padding: var(--space-2xs) 0 var(--space-2xs) var(--space-lg);
   position: relative;
   opacity: 0;
   transition: opacity 300ms var(--ease-out);
@@ -296,8 +322,8 @@
   color: var(--muted);
   background: none;
   border: 1px solid var(--line);
-  border-radius: 2px;
-  padding: 2px 8px;
+  border-radius: var(--radius-sm);
+  padding: var(--space-3xs) var(--space-xs);
   cursor: pointer;
 }
 
@@ -331,11 +357,11 @@
 .story-grid {
   display: grid;
   grid-template-columns: repeat(12, 1fr);
-  gap: 32px;
+  gap: var(--space-lg);
   align-items: center;
   width: 100%;
-  padding-top: 48px;
-  padding-bottom: 48px;
+  padding-top: var(--space-xl);
+  padding-bottom: var(--space-xl);
 }
 
 .story-copies {
@@ -356,20 +382,13 @@
   visibility: visible;
 }
 
-.story-num {
-  font-size: 13px;
-  font-weight: 700;
-  color: var(--accent);
-  margin: 0 0 8px;
-}
-
 .story-chapter h3 {
   font-size: 20px;
-  margin: 0 0 8px;
+  margin: 0 0 var(--space-xs);
 }
 
 .story-chapter p:last-child {
-  font-size: 15px;
+  font-size: 16px;
   color: var(--ink-soft);
   margin: 0;
   max-width: 42ch;
@@ -390,7 +409,7 @@
 
 .story-stage canvas[hidden] { display: none; }
 
-/* Readout: the shape on screen, in small tracked mono. */
+/* Readout: the shape on screen, in the mono label face, untracked. */
 .story-readout {
   position: absolute;
   right: 0;
@@ -399,7 +418,6 @@
   font-family: var(--mono);
   font-size: 13px;
   color: var(--muted);
-  letter-spacing: 0.08em;
 }
 
 /* Still spool, shown only when WebGL is unavailable. */
@@ -409,58 +427,151 @@
   display: block;
 }
 
+/* The record: one meeting, filed. The photograph beside two pharmacy
+   labels: one stamped filed, one grey for what still needs a person.
+   The numbers are the sample standup's own: 13 actions, 2 decisions,
+   2 questions, 5 still needing an owner or a date. */
+
+.record {
+  border-bottom: 1px solid var(--line);
+  padding: var(--space-3xl) 0;
+  background: var(--paper);
+}
+
+.record-grid {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: var(--space-lg);
+  align-items: center;
+}
+
+.record-photo {
+  grid-column: 1 / 7;
+  margin: 0;
+}
+
+.record-photo img {
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+  border-radius: var(--radius);
+  outline: 1px solid var(--line);
+  outline-offset: -1px;
+  filter: saturate(0.85) contrast(0.94);
+}
+
+.record-copy {
+  grid-column: 7 / 13;
+  min-width: 0;
+}
+
+.record-copy h2 {
+  font-size: 40px;
+  line-height: 1.05;
+  margin: 0 0 var(--space-md);
+}
+
+.record-copy > p {
+  font-size: 16px;
+  color: var(--ink-soft);
+  margin: 0 0 var(--space-lg);
+  max-width: 52ch;
+}
+
+.dose-label {
+  background: var(--sheet);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  padding: var(--space-md);
+  margin-bottom: var(--space-sm);
+  font-family: var(--mono);
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.dose-label:last-child { margin-bottom: 0; }
+
+.dose-label .stamp { margin-top: var(--space-sm); }
+
+.dose-label p { margin: 0; }
+
+.dose-label .dose-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: var(--space-sm);
+  border-bottom: 1px dashed var(--line-strong);
+  padding-bottom: var(--space-xs);
+  margin-bottom: var(--space-xs);
+}
+
+.dose-label .dose-name { font-weight: 500; color: var(--ink); }
+.dose-label .dose-time { color: var(--muted); white-space: nowrap; }
+
+/* The grey label: what still needs a person. No stamp, no green. */
+.dose-label.grey { color: var(--muted); }
+.dose-label.grey .dose-name { color: var(--ink-soft); }
+
 /* Destinations and close: calm sections. No 3D, no motion here. */
 
 .destinations {
   border-bottom: 1px solid var(--line);
-  padding: 64px 0;
+  padding: var(--space-2xl) 0;
+  background: var(--sheet-soft);
 }
 
 .destinations h2 {
-  font-size: 20px;
-  margin: 0 0 8px;
+  font-size: 40px;
+  line-height: 1.05;
+  margin: 0 0 var(--space-xs);
 }
 
 .destinations p {
-  font-size: 15px;
+  font-size: 16px;
   color: var(--ink-soft);
   margin: 0;
 }
 
+/* Close: the ink band. One plain sentence in display type, one line
+   in mint beneath it, the action beside them. */
+
 .close {
-  padding: 96px 0;
+  padding: var(--space-3xl) 0;
+  background: var(--ink);
+  color: var(--paper);
 }
 
 .close-in h2 {
-  font-size: 20px;
-  margin: 0 0 8px;
+  font-size: 40px;
+  line-height: 1.05;
+  margin: 0 0 var(--space-xs);
 }
 
 .close-in p {
-  font-size: 15px;
-  color: var(--ink-soft);
-  margin: 0 0 16px;
+  font-size: 16px;
+  color: var(--accent-soft);
+  margin: 0 0 var(--space-md);
   max-width: 52ch;
 }
 
 .close-note {
   font-size: 13px;
-  color: var(--muted);
-  margin: 16px 0 0;
+  color: var(--line);
+  margin: var(--space-md) 0 0;
 }
 
-/* Footer: the sepia band from the app. */
+/* Footer: the colophon block. */
 
 .land-foot {
   background: var(--sheet-soft);
   border-top: 3px double var(--line-strong);
-  padding: 32px 0;
+  padding: var(--space-lg) 0;
 }
 
 .land-foot-in {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px 32px;
+  gap: var(--space-xs) var(--space-lg);
   align-items: baseline;
 }
 
@@ -475,24 +586,28 @@
 /* Tablet and phone */
 
 @media (max-width: 1024px) {
-  .land-wrap { padding-left: 32px; padding-right: 32px; }
+  .land-wrap { padding-left: var(--space-lg); padding-right: var(--space-lg); }
   .hero-grid {
     grid-template-columns: 1fr;
-    gap: 32px;
+    gap: var(--space-lg);
   }
   .hero-sheet { grid-column: 1; }
   .hero-window { grid-column: 1; }
   .story-grid { grid-template-columns: 1fr; }
   .story-copies { grid-column: 1; }
   .story-stage { grid-column: 1; height: 50vh; min-height: 320px; }
+  .record-grid { grid-template-columns: minmax(0, 1fr); }
+  .record-photo { grid-column: 1; }
+  .record-copy { grid-column: 1; }
 }
 
 @media (max-width: 700px) {
-  .land-wrap { padding-left: 20px; padding-right: 20px; }
-  .hero-sheet { padding: 24px 20px 24px 36px; }
+  .land-wrap { padding-left: var(--space-md); padding-right: var(--space-md); }
+  .hero { min-height: 0; }
+  .hero-sheet { padding: var(--space-lg) var(--space-md) var(--space-lg) var(--space-lg); }
   .hero-sheet h1 { font-size: 40px; }
-  .hero-lead { font-size: 15px; }
-  .hero-strip { flex-wrap: wrap; gap: 12px; }
+  .hero-lead { font-size: 16px; }
+  .hero-strip { flex-wrap: wrap; gap: var(--space-sm); }
   .hero-strip-steps { flex-basis: 100%; }
   .hero-actions .btn-hero { width: 100%; justify-content: center; }
   .land-nav-link { display: none; }
@@ -503,7 +618,7 @@
   .story-pin { min-height: 0; display: block; }
   .story-stage {
     position: sticky;
-    top: 0;
+    top: 64px;
     height: 46vh;
     min-height: 280px;
     z-index: 1;
@@ -514,10 +629,14 @@
     position: static;
     opacity: 1;
     visibility: visible;
-    padding: 32px 0;
+    padding: var(--space-lg) 0;
     border-top: 1px solid var(--line);
   }
-  .close { padding: 64px 0; }
+  .record { padding: var(--space-2xl) 0; }
+  .record-copy h2 { font-size: 32px; }
+  .destinations h2 { font-size: 32px; }
+  .close { padding: var(--space-2xl) 0; }
+  .close-in h2 { font-size: 32px; }
 }
 
 /* Reduced motion: everything rests, nothing stays hidden. */
@@ -530,7 +649,7 @@
     position: static;
     opacity: 1;
     visibility: visible;
-    padding: 16px 0;
+    padding: var(--space-md) 0;
   }
   .story-copies { min-height: 0; }
   .story-pin { min-height: 0; display: block; }

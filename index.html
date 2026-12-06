@@ -3,21 +3,18 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#F5EFE3">
+<meta name="theme-color" content="#FAF7EF">
 <title>FollowThrough, nothing gets forgotten</title>
 <meta name="description" content="FollowThrough keeps the notes from your meetings, so nothing gets forgotten.">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='6' fill='%23a93226'/%3E%3Cpath d='M20 6 9 17l-5-5' fill='none' stroke='%23fff' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='6' fill='%23007948'/%3E%3Cpath d='M20 6 9 17l-5-5' fill='none' stroke='%23fff' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="styles.css">
-<!-- Courier Prime, loaded without blocking the page: media="print" keeps
-  the sheet off the render path until it arrives, then it swaps in. On a
-  slow or missing network the font simply never arrives and the system
-  mono stack below carries the same typewriter look. A plain @import in
-  the stylesheet stalled the whole app offline, because module scripts
-  wait on pending stylesheets. Caveat, the script face for the margin
-  notes, is bundled locally in fonts/caveat.css, so the real face
-  renders even with no network; it is no longer on this link. -->
-<link rel="stylesheet" href="fonts/caveat.css">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Courier+Prime:ital,wght@0,400;0,700;1,400&display=swap" media="print" onload="this.media='all'">
+<!-- Schibsted Grotesk, Instrument Sans and DM Mono, bundled locally in
+  fonts/*.css (base64 in text files, built by scripts/bundle-fonts.mjs
+  from @fontsource), so the real faces render with no network and no
+  render-blocking font fetch. -->
+<link rel="stylesheet" href="fonts/schibsted-grotesk.css">
+<link rel="stylesheet" href="fonts/instrument-sans.css">
+<link rel="stylesheet" href="fonts/dm-mono.css">
 </head>
 <body>
 <a class="skip-link" href="#content">Skip to content</a>

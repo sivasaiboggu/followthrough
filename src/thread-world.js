@@ -1,4 +1,4 @@
-// The thread, in three dimensions: one red thread that breathes slowly
+// The thread, in three dimensions: one green thread that breathes slowly
 // and changes shape as the reader scrolls through the story.
 //   chapter 1: a tangled spool (the transcript arrives as a knot of words)
 //   chapter 2: a trefoil knot (each action tied to its owner)
@@ -14,9 +14,9 @@
 
 import * as THREE from '../vendor/three.module.js';
 
-const THREAD_RED = 0xA83226;
-const INK = 0x2A2620;
-const PAPER = 0xF5EFE3;
+const THREAD_GREEN = 0x007948;
+const INK = 0x0C1C16;
+const PAPER = 0xFAF7EF;
 
 function mulberry32(seed) {
   let a = seed >>> 0;
@@ -192,7 +192,7 @@ export function initThreadWorld(canvas, onReady) {
   const key = new THREE.DirectionalLight(0xffffff, 1.4);
   key.position.set(3, 4, 5);
   scene.add(key);
-  const fill = new THREE.DirectionalLight(0xF5EFE3, 0.5);
+  const fill = new THREE.DirectionalLight(0xFAF7EF, 0.5);
   fill.position.set(-4, -2, 3);
   scene.add(fill);
 
@@ -202,7 +202,7 @@ export function initThreadWorld(canvas, onReady) {
   const live = shapes[0].clone();
   const thread = new THREE.Mesh(
     live,
-    new THREE.MeshStandardMaterial({ color: THREAD_RED, roughness: 0.55, metalness: 0 }),
+    new THREE.MeshStandardMaterial({ color: THREAD_GREEN, roughness: 0.55, metalness: 0 }),
   );
   const group = new THREE.Group();
   group.add(thread);

@@ -10,7 +10,9 @@ import { fileURLToPath } from 'node:url';
 const ROOT = path.dirname(fileURLToPath(import.meta.url)) + '/..';
 const SCANNED = [
   'index.html',
+  'landing.html',
   'styles.css',
+  'landing.css',
   ...fs.readdirSync(path.join(ROOT, 'src')).filter((f) => f.endsWith('.js')).map((f) => `src/${f}`),
 ];
 
@@ -53,20 +55,26 @@ test('no banned marketing words in user-facing text', () => {
 });
 
 test('no decoration gradients or frosted glass in CSS', () => {
-  const css = fs.readFileSync(path.join(ROOT, 'styles.css'), 'utf8');
-  assert.doesNotMatch(css, /linear-gradient|radial-gradient/);
-  assert.doesNotMatch(css, /backdrop-filter/);
-  assert.doesNotMatch(css, /box-shadow:\s*0 0 \d+px/);
+  for (const file of ['styles.css', 'landing.css']) {
+    const css = fs.readFileSync(path.join(ROOT, file), 'utf8');
+    assert.doesNotMatch(css, /linear-gradient|radial-gradient/, file);
+    assert.doesNotMatch(css, /backdrop-filter/, file);
+    assert.doesNotMatch(css, /box-shadow:\s*0 0 \d+px/, file);
+  }
 });
 
-test('no over-rounded cards: radii stay at 8px or below (pills excepted)', () => {
-  const css = fs.readFileSync(path.join(ROOT, 'styles.css'), 'utf8');
-  const radii = [...css.matchAll(/border-radius:\s*([^;]+);/g)].map((m) => m[1].trim());
-  for (const r of radii) {
-    if (r === '999px' || r === '50%') continue; // pills and avatars
-    if (r.startsWith('var(')) continue; // --radius / --radius-sm tokens (8px / 6px)
-    const px = Number.parseFloat(r);
-    assert.ok(!Number.isNaN(px) && px <= 8, `card radius too large: ${r}`);
+test('no over-rounded cards: radii stay at 14px or below (pills excepted)', () => {
+  // Wave 11 Dose sets 14px surfaces and 10px controls, still well
+  // below the old 2xl-style rounding the guard is really about.
+  for (const file of ['styles.css', 'landing.css']) {
+    const css = fs.readFileSync(path.join(ROOT, file), 'utf8');
+    const radii = [...css.matchAll(/border-radius:\s*([^;]+);/g)].map((m) => m[1].trim());
+    for (const r of radii) {
+      if (r === '999px' || r === '50%') continue; // pills and avatars
+      if (r.startsWith('var(')) continue; // --radius / --radius-sm tokens (14px / 10px)
+      const px = Number.parseFloat(r);
+      assert.ok(!Number.isNaN(px) && px <= 14, `${file}: card radius too large: ${r}`);
+    }
   }
 });
 

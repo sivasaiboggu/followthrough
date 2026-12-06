@@ -82,8 +82,8 @@ if (storyCanvas && chapters.length === 3) {
   if (!world) {
     const stage = storyCanvas.parentElement;
     stage.insertAdjacentHTML('beforeend',
-      `<svg class="story-fallback" viewBox="0 0 400 400" role="img" aria-label="A tangled red thread, drawn as one line">` +
-      `<path d="${spoolSvgPath()}" fill="none" stroke="#A83226" stroke-width="3" stroke-linecap="round"/></svg>`);
+      `<svg class="story-fallback" viewBox="0 0 400 400" role="img" aria-label="A tangled green thread, drawn as one line">` +
+      `<path d="${spoolSvgPath()}" fill="none" stroke="#007948" stroke-width="3" stroke-linecap="round"/></svg>`);
   }
   const setChapter = (progress) => {
     const active = progress < 0.66 ? 0 : progress < 1.33 ? 1 : 2;

@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#FAF7EF">
+<title>About FollowThrough</title>
+<meta name="description" content="FollowThrough is a week tray for what was said in the meeting, so nothing gets forgotten.">
+<link rel="stylesheet" href="../../../styles.css">
+<link rel="stylesheet" href="../../../landing.css">
+<link rel="stylesheet" href="../../../fonts/schibsted-grotesk.css">
+<link rel="stylesheet" href="../../../fonts/instrument-sans.css">
+<link rel="stylesheet" href="../../../fonts/dm-mono.css">
+<script>
+  window.__ftErrors = [];
+  window.addEventListener('error', (ev) => { window.__ftErrors.push(String(ev.message)); });
+</script>
+<style>
+  /* About page, built from the followthrough-brand skill alone. */
+  .about { max-width: 680px; margin: 0 auto; padding: 48px 20px 64px; }
+  .about-banner {
+    position: relative;
+    height: 180px;
+    border: 1px solid var(--line-strong);
+    border-radius: var(--radius);
+    overflow: hidden;
+    margin: 0 0 32px;
+  }
+  .about-banner canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .about h1 { font-size: 28px; margin: 0 0 8px; }
+  .about .lede { font-size: 16px; color: var(--ink-soft); margin: 0 0 24px; }
+  .about h2 { font-size: 20px; margin: 32px 0 8px; }
+  .about p { font-size: 16px; color: var(--ink-soft); margin: 0 0 16px; max-width: 60ch; }
+  .about .thread-rule { border: none; border-top: 2px solid var(--accent); margin: 32px 0; }
+  .about .fine { font-size: 13px; color: var(--muted); }
+  .about [data-enter] { animation: hero-rise 600ms var(--ease-out) both; animation-delay: calc(var(--i, 0) * 70ms); }
+</style>
+</head>
+<body>
+<div class="about">
+  <p><a href="../../../landing.html">Back to the landing page</a></p>
+  <div class="about-banner"><canvas id="about-canvas" aria-hidden="true"></canvas></div>
+  <h1 data-enter style="--i:1">About FollowThrough</h1>
+  <p class="lede" data-enter style="--i:2">A week tray for what was said in the meeting, so nothing gets forgotten.</p>
+  <hr class="thread-rule">
+  <h2>What it does</h2>
+  <p>You paste a transcript, or load the sample standup. FollowThrough pulls out the decisions, the actions with owner and due date, and the open questions, then sends each action to Jira, Notion, or Asana. Anything with no owner or no date waits on the attention list until it has both.</p>
+  <h2>Who it is for</h2>
+  <p>Someone who has just left a meeting and is afraid something said in the room will slip. After using it they feel caught up and sure nothing was missed.</p>
+  <h2>What it never guesses</h2>
+  <p>Owners come only from people the meeting named. Dates come only from dates the meeting stated. Everything else is flagged, never filled in. Every item keeps the line it came from, so it can be checked against the recording.</p>
+  <h2>Where your meetings live</h2>
+  <p>Meetings and tokens stay in this browser. Nothing is uploaded unless you connect a destination. Asana answers from the browser; Jira and Notion need a small server in front, and the app shows the exact request either way.</p>
+  <p><a class="btn btn-primary btn-hero" href="../../../index.html">Open the tray</a></p>
+  <p class="fine">FollowThrough, nothing forgotten. Built from the followthrough-brand skill: morning paper, green-black ink, and one pharmacy green.</p>
+</div>
+<script type="module">
+import { createThreadField, THREAD_SEED } from '../../../src/thread-field.js';
+try {
+  createThreadField(document.getElementById('about-canvas'), { seed: THREAD_SEED, lines: 500 });
+} catch (err) {
+  window.__ftErrors.push(`about field: ${err.message}`);
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,30 @@
+[
+ {
+  "shape": "Narrative Workflow",
+  "theme": "Dose",
+  "axes": "light/grotesk-sans/chromatic-green",
+  "hero": "Poster",
+  "nav": "floating pill",
+  "footer": "colophon block",
+  "imagery": "field canvas + 1 photograph (Unsplash, Andres Molina)",
+  "photos": [
+   {
+    "url": "https://images.unsplash.com/photo-1637689113621-73951984fcc1?auto=format&fit=crop&w=1600&q=80",
+    "photographer": "Andres Molina",
+    "source": "Unsplash"
+   }
+  ],
+  "sections": [
+   "hero",
+   "scroll story",
+   "record",
+   "destinations band",
+   "ink-band close"
+  ],
+  "signature": "the week tray, a seven-compartment organiser with a green DONE stamp",
+  "waived": "64, 23",
+  "prompt": "Hallmark Dose, deal 1/3, seed followthrough-habit-follow-through-tracker-e642, draw d66c06",
+  "date": "2026-12-05",
+  "mode": "build"
+ }
+]

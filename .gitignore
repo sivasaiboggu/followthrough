@@ -2,4 +2,6 @@ node_modules/
 *.zip
 .DS_Store
 .scratch/
+shots/
+screenshots/
 docs/redesign/wave8/screenshots/

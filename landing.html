@@ -3,16 +3,17 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#F5EFE3">
+<meta name="theme-color" content="#FAF7EF">
 <meta name="page-type" content="software">
 <meta name="site-kind" content="software">
 <title>FollowThrough, nothing said in the meeting gets forgotten</title>
 <meta name="description" content="FollowThrough reads a meeting transcript, pulls out the decisions, the actions and the open questions, and files each one in Jira, Notion or Asana.">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='6' fill='%23a93226'/%3E%3Cpath d='M20 6 9 17l-5-5' fill='none' stroke='%23fff' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='6' fill='%23007948'/%3E%3Cpath d='M20 6 9 17l-5-5' fill='none' stroke='%23fff' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="styles.css">
 <link rel="stylesheet" href="landing.css">
-<link rel="stylesheet" href="fonts/caveat.css">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Courier+Prime:ital,wght@0,400;0,700;1,400&display=swap" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="fonts/schibsted-grotesk.css">
+<link rel="stylesheet" href="fonts/instrument-sans.css">
+<link rel="stylesheet" href="fonts/dm-mono.css">
 <script>
   // Page errors, collected for the screenshot runs.
   window.__ftErrors = [];
@@ -34,7 +35,7 @@
     </a>
     <nav aria-label="Landing">
       <a class="land-nav-link" href="#how">How it works</a>
-      <a class="btn btn-primary" href="index.html">Open the notebook</a>
+      <a class="btn btn-primary" href="index.html">Open the tray</a>
     </nav>
   </div>
 </header>
@@ -42,7 +43,7 @@
 <main id="main">
   <!-- Hero: the desk. The generative thread field fills the whole
     hero like a desk surface, and three paper pieces lie on it: the
-    sheet with the headline, the notebook window with the sample
+    sheet with the headline, the tray window with the sample
     meeting, and a thread timeline strip showing the result. The
     headline sits on paper, never on the canvas, so it stays readable
     at every seed. -->
@@ -52,16 +53,15 @@
       <div class="hero-sheet" data-enter style="--i:0">
         <span class="hero-thread" aria-hidden="true"></span>
         <p class="hero-pill">Meeting follow-up</p>
-        <p class="margin-note hero-note">a fresh page</p>
         <h1 id="hero-h">Nothing said in the meeting gets forgotten</h1>
         <p class="hero-lead">FollowThrough reads the transcript, pulls out the decisions, the actions and the open questions, and files each one where the work lives.</p>
         <p class="hero-actions">
-          <a class="btn btn-primary btn-hero" href="index.html">Open the notebook</a>
+          <a class="btn btn-primary btn-hero" href="index.html">Open the tray</a>
           <a class="btn btn-hero" href="#how">See how it works</a>
         </p>
         <p class="hero-proof">Meetings and tokens stay in this browser. Nothing is uploaded unless you connect a destination.</p>
       </div>
-      <div class="hero-window" role="img" aria-label="A notebook page from the sample standup: three actions with owners and dates, tied by the red thread" data-enter style="--i:2">
+      <div class="hero-window" role="img" aria-label="A tray compartment from the sample standup: three actions with owners and dates, tied by the green thread" data-enter style="--i:2">
         <div class="hero-window-head">
           <p class="hero-window-title">Product standup, onboarding flow</p>
           <p class="hero-window-sub">Friday 20 November 2026 &middot; 2 decisions, 13 actions, 2 questions</p>
@@ -101,7 +101,7 @@
     </div>
   </section>
 
-  <!-- Scroll story: one red thread in 3D, morphing as the reader
+  <!-- Scroll story: one green thread in 3D, morphing as the reader
     scrolls. The camera travels along the thread as it untangles, the
     thread draws itself, and the knots part. Spool, knot, check. The
     canvas pins on desktop and sticks on a phone; the copy always
@@ -112,24 +112,45 @@
       <div class="land-wrap story-grid">
         <div class="story-copies">
           <article class="story-chapter is-active" data-chapter="0">
-            <p class="story-num">1</p>
             <h3>Paste the transcript</h3>
             <p>Paste what was said, or load the sample standup. Names and dates come only from the words in the room, never guessed.</p>
           </article>
           <article class="story-chapter" data-chapter="1">
-            <p class="story-num">2</p>
             <h3>Actions tied to owners</h3>
             <p>Every action gets its owner and its date. Anything missing either one waits on the attention list until it has both.</p>
           </article>
           <article class="story-chapter" data-chapter="2">
-            <p class="story-num">3</p>
             <h3>Tasks land where work lives</h3>
             <p>Send each action to Jira, Notion or Asana with the exact request shown first. Asana answers from the browser; Jira and Notion need a small server in front.</p>
           </article>
         </div>
         <div class="story-stage">
-          <canvas id="thread-canvas-3d" aria-label="A red thread changing shape as you scroll: first a tangled spool, then a knot, then a check mark"></canvas>
+          <canvas id="thread-canvas-3d" aria-label="A green thread changing shape as you scroll: first a tangled spool, then a knot, then a check mark"></canvas>
           <p class="story-readout" id="story-readout" aria-live="polite">Thread: spool</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- The record: one meeting, filed. The photograph beside two
+    pharmacy labels: one stamped filed, one grey for what still needs
+    a person. The numbers are the sample standup's own. -->
+  <section class="record" aria-labelledby="record-h">
+    <div class="land-wrap record-grid">
+      <figure class="record-photo">
+        <img src="https://images.unsplash.com/photo-1637689113621-73951984fcc1?auto=format&fit=crop&w=1600&q=80" alt="A brown notebook, a pen and a mug of coffee on a round wooden table in sunlight" width="1600" height="1200" loading="lazy">
+      </figure>
+      <div class="record-copy">
+        <h2 id="record-h">One meeting, filed.</h2>
+        <p>The sample standup, written out as two labels: what went to Jira, and what still needs a person.</p>
+        <div class="dose-label">
+          <p class="dose-top"><span class="dose-name">Product standup</span><span class="dose-time">Fri 20 Nov</span></p>
+          <p>13 actions, 2 decisions, 2 questions</p>
+          <p><span class="stamp">Filed</span></p>
+        </div>
+        <div class="dose-label grey">
+          <p class="dose-top"><span class="dose-name">Needs attention</span><span class="dose-time">5 actions</span></p>
+          <p>Still need an owner or a date</p>
         </div>
       </div>
     </div>
@@ -146,7 +167,7 @@
     <div class="land-wrap close-in">
       <h2 id="close-h">Open a fresh page.</h2>
       <p>Paste a transcript and see what the meeting left behind.</p>
-      <p><a class="btn btn-primary btn-hero" href="index.html">Open the notebook</a></p>
+      <p><a class="btn btn-primary btn-hero" href="index.html">Open the tray</a></p>
       <p class="close-note">No account. Nothing leaves this browser until you connect a destination.</p>
     </div>
   </section>
@@ -156,7 +177,8 @@
   <div class="land-wrap land-foot-in">
     <p><strong>FollowThrough.</strong> Nothing forgotten.</p>
     <p>Meetings and tokens stay in this browser.</p>
-    <p><a href="index.html">Open the notebook</a></p>
+    <p><a href="index.html">Open the tray</a></p>
+    <p data-credits>Photographs: notebook on a wooden table by Andres Molina, Unsplash.</p>
   </div>
 </footer>
 

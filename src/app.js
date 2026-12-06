@@ -156,49 +156,20 @@ function dateBlock(iso) {
 
 // ---------- meetings list ----------
 
-// The fresh page scene for empty states, drawn in code: one tall arch
-// framing a small lamplit room, with the open notebook on its desk, the
-// red thread marking the right page as a bookmark ribbon with a knot
-// at its tip, a second thread across the desk, and a pressed cosmos
-// flower kept between the pages. The lamp light pools on the desk
-// instead of hanging as one big disc. Flat fills only, no gradients.
-// The sage, rose and ochre live only inside this scene, never in the
-// chrome. The arch floats gently by CSS; the headline rises word at a time.
-function emptyScene() {
-  return `<svg class="empty-scene arch" viewBox="0 0 320 300" role="img" aria-label="A tall arched window over a lamplit room, with an open notebook page marked by a red thread and a pressed cosmos flower" focusable="false">
-  <defs>
-    <clipPath id="arch-clip"><path d="M44,292 L44,136 A116,116 0 0 1 276,136 L276,292 Z"/></clipPath>
-  </defs>
-  <path d="M44,292 L44,136 A116,116 0 0 1 276,136 L276,292 Z" fill="#FCF9EF" stroke="#C6B892" stroke-width="2"/>
-  <g clip-path="url(#arch-clip)">
-    <circle cx="160" cy="100" r="44" fill="#C19A5B" opacity="0.25"/>
-    <line x1="160" y1="28" x2="160" y2="76" stroke="#453E33" stroke-width="2"/>
-    <path d="M144,76 L176,76 L184,94 L136,94 Z" fill="#A83226"/>
-    <circle cx="160" cy="100" r="6" fill="#C19A5B"/>
-    <rect x="64" y="212" width="192" height="8" fill="#EFE7D0"/>
-    <ellipse cx="160" cy="216" rx="84" ry="5" fill="#C19A5B" opacity="0.3"/>
-    <rect x="100" y="170" width="56" height="44" rx="2" fill="#FCF9EF" stroke="#E0D6BE"/>
-    <rect x="160" y="170" width="56" height="44" rx="2" fill="#FCF9EF" stroke="#E0D6BE"/>
-    <line x1="158" y1="170" x2="158" y2="214" stroke="#C6B892"/>
-    <line x1="110" y1="176" x2="110" y2="208" stroke="#A83226" stroke-width="2"/>
-    <g stroke="#E0D6BE"><line x1="122" y1="182" x2="148" y2="182"/><line x1="122" y1="194" x2="148" y2="194"/><line x1="122" y1="206" x2="148" y2="206"/></g>
-    <g transform="translate(180,196)">
-      <path d="M0,2 C-1,6 2,10 1,14" fill="none" stroke="#7A8A6A" stroke-width="2"/>
-      <g fill="#CE8A8A">
-        <ellipse cx="0" cy="-6" rx="3" ry="6"/>
-        <ellipse cx="0" cy="-6" rx="3" ry="6" transform="rotate(72)"/>
-        <ellipse cx="0" cy="-6" rx="3" ry="6" transform="rotate(144)"/>
-        <ellipse cx="0" cy="-6" rx="3" ry="6" transform="rotate(216)"/>
-        <ellipse cx="0" cy="-6" rx="3" ry="6" transform="rotate(288)"/>
-      </g>
-      <circle r="2" fill="#C19A5B"/>
-    </g>
-    <path d="M196,170 L202,170 L202,218 L199,222 L196,218 Z" fill="#A83226"/>
-    <circle cx="199" cy="222" r="3" fill="#A83226"/>
-    <path d="M72,240 C110,226 150,244 188,230 C216,221 236,230 250,224" fill="none" stroke="#A83226" stroke-width="2"/>
-    <circle cx="250" cy="224" r="3" fill="#A83226"/>
-  </g>
-</svg>`;
+// The week tray for empty states, built in HTML, not drawn: one
+// seven-compartment pill organiser, one compartment for each day of
+// the week, each with its day in the mono label face and one empty
+// dose slot. The compartments are empty until the first meeting lands
+// in one. When everything is caught up the green stamp lands on the
+// tray, double ringed and turned 2 degrees, naming the state. Flat
+// fills only, no gradients. The stamp lands once by CSS; the headline
+// rises word at a time.
+function emptyScene(stamped = false) {
+  const days = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+  return `<div class="empty-scene tray" role="img" aria-label="An empty seven-day tray: one compartment for each day of the week, waiting for the first meeting">
+    <ol class="tray-cells">${days.map((d) => `<li><span>${d}</span><i></i></li>`).join('')}</ol>
+    ${stamped ? '<span class="stamp">Caught up</span>' : ''}
+  </div>`;
 }
 
 // The empty-state headline, split so each word rises out of its mask
@@ -242,8 +213,8 @@ function renderMeetings() {
       <div class="empty${meetings.length === 0 ? '' : ' plain'}">
         ${meetings.length === 0 ? `${emptyScene()}` : ''}
         <div class="empty-copy">
-        ${meetings.length === 0 ? '<div class="margin-note">a fresh page</div>' : ''}
         <h3>${meetings.length === 0 ? riseWords('No meetings yet') : 'Nothing matches that filter'}</h3>
+        ${meetings.length === 0 ? '<div class="margin-note">a fresh page</div>' : ''}
         <p>${meetings.length === 0
           ? 'Open a fresh page: paste a transcript, upload a recording, or try the sample meeting. FollowThrough pulls out the decisions, the action items, and the open questions, and nothing gets forgotten.'
           : q ? `Nothing matches “${esc(state.search.trim())}”. Try a different filter, or clear the search.` : 'Try a different filter, or clear the search.'}</p>
@@ -648,10 +619,10 @@ function renderAttention() {
     </div>
     ${items.length === 0 ? `
       <div class="empty">
-        ${emptyScene()}
+        ${emptyScene(true)}
         <div class="empty-copy">
-        <div class="margin-note">all caught up</div>
         <h3>${riseWords('Nothing needs attention')}</h3>
+        <div class="margin-note">all caught up</div>
         <p>Every open action has an owner and a due date. New meetings land here when something is missing.</p>
         <a class="btn btn-primary" href="#/meetings">Back to meetings</a>
         </div>
