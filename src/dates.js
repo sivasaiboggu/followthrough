@@ -125,7 +125,7 @@ export function findDuePhrase(sentence, meetingISO) {
     return { date: toISO(d), label: formatDue(toISO(d)), span: [m.index, m.index + m[0].length] };
   }
 
-  // "next Monday" — the Monday after the coming one.
+  // "next Monday" - the Monday after the coming one.
   m = lower.match(new RegExp(`\\bnext\\s+(${WEEKDAYS.join('|')})\\b`));
   if (m) {
     const plain = nextWeekday(from, WEEKDAYS.indexOf(m[1]));

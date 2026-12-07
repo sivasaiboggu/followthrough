@@ -1,8 +1,8 @@
 // Caption files (.vtt / .srt) -> plain transcript lines.
 //
 // WebVTT voice spans carry the speaker: <v Priya>words</v> means Priya
-// said the words. Stripping every <...> tag wholesale — what the old
-// code did — deleted the speaker with the tag, so a .vtt transcript
+// said the words. Stripping every <...> tag wholesale - what the old
+// code did - deleted the speaker with the tag, so a .vtt transcript
 // came out as bare lines with no speakers and the extractor could not
 // tell who committed to what. The voice span becomes "Priya: words"
 // instead; every other tag (formatting, timestamps, cue settings) is

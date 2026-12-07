@@ -15,7 +15,7 @@ import { findDuePhrase } from './dates.js';
 //   Priya: text
 //   Priya 09:02: text
 //   [09:02] Priya: text
-//   09:02 Priya — text
+//   09:02 Priya - text
 // Lines with no speaker continue the previous turn. Text with no
 // speaker at all becomes a single turn with speaker null.
 export function parseTranscript(text) {
@@ -114,7 +114,7 @@ export function extractMeeting(parsed, meetingDate) {
   // People the meeting named: speakers, plus anyone named in a
   // commitment ("Arjun will…") or addressed directly ("Meera, can
   // you…"). A name in one of those positions is an owner the meeting
-  // set — not an invention. Anyone else is never used as an owner.
+  // set - not an invention. Anyone else is never used as an owner.
   const people = [...parsed.speakers];
   for (const turn of parsed.turns) {
     for (const sentence of splitSentences(turn.text)) {
@@ -207,7 +207,7 @@ function tryAddAction(sentence, turn, people, seen, actions, meetingDate, source
     const before = sentence.slice(0, start);
     const after = sentence.slice(end);
     task = cleanTask(`${before} ${after}`.replace(/\s+/g, ' ').trim());
-    // "by EOD tomorrow" leaves a dangling "by" — cleanTask's
+    // "by EOD tomorrow" leaves a dangling "by" - cleanTask's
     // leading-strip does not cover it; drop a trailing preposition.
     task = task.replace(/\s+(by|before|on)$/i, '');
   }
@@ -254,17 +254,17 @@ function matchAction(sentence, turn, people) {
   if (m && people.includes(m[1])) return { owner: m[1] };
   // "I'll …" / "I'm going to …" / "Let me …"
   if (FIRST_PERSON_RE.test(sentence)) return { owner: turn.speaker };
-  // "Can someone …?" — an action with no owner until someone takes it.
+  // "Can someone …?" - an action with no owner until someone takes it.
   if (SOMEONE_RE.test(sentence)) {
     return { owner: findCommitmentName(sentence, people) };
   }
-  // "Can you …?" — the person being asked is not named, so nobody owns
+  // "Can you …?" - the person being asked is not named, so nobody owns
   // it yet. A name mentioned elsewhere in the sentence (a recipient,
   // someone to ask) is not the owner.
   if (REQUEST_RE.test(sentence)) {
     return { owner: null };
   }
-  // "We need to …" / "Someone needs to …" — an action with no owner,
+  // "We need to …" / "Someone needs to …" - an action with no owner,
   // unless the sentence names who ("We need Arjun to send…").
   if (NEED_RE.test(sentence)) {
     return { owner: findCommitmentName(sentence, people) };
@@ -295,7 +295,7 @@ function findCommitmentName(sentence, people) {
   return null;
 }
 
-// Short recap written from what was actually extracted — counts and
+// Short recap written from what was actually extracted - counts and
 // the first decision. No invented summary.
 export function buildRecap(extracted) {
   const { decisions, actions, questions } = extracted;

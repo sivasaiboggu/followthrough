@@ -129,7 +129,7 @@ async function main() {
       });
       // Unique param per shot: every navigation is a full reload, so
       // hash-only navigations (which never fire loadEventFired) are not
-      // a problem — a fixed wait after navigate is enough. The param
+      // a problem - a fixed wait after navigate is enough. The param
       // goes before the '#', or it would corrupt the route.
       const [base, hash] = page.split('#');
       const sep = base.includes('?') ? '&' : '?';

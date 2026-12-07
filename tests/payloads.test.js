@@ -79,7 +79,7 @@ test('Asana: task create with notes carrying the source', () => {
   assert.match(req.body.data.notes, /Arjun will send the investor update by 25 Nov/);
 });
 
-test('Asana: no due date, no mapping — fields are omitted, not guessed', () => {
+test('Asana: no due date, no mapping - fields are omitted, not guessed', () => {
   const req = buildAsanaPayload(ACTION_NO_DUE, MEETING, { asana: { token: 't', projectGid: '1', assigneeMap: {} } });
   assert.equal('due_on' in req.body.data, false);
   assert.equal('assignee' in req.body.data, false);

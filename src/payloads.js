@@ -2,7 +2,7 @@
 // These are pure builders: given an action item and the user's settings
 // they return the method, URL, headers and JSON body the provider's
 // docs ask for. The same objects are what sync.js sends, what demo mode
-// shows, and what "copy as cURL" copies — one source of truth, so the
+// shows, and what "copy as cURL" copies - one source of truth, so the
 // preview never drifts from the real call.
 //
 // Honest limits, verified against the providers' own behaviour:
@@ -124,11 +124,11 @@ export function buildPayload(dest, action, meeting, settings) {
 }
 
 // A runnable cURL for the same request. The token is included because
-// this is the user's own clipboard on their own machine — the UI says
+// this is the user's own clipboard on their own machine - the UI says
 // so, and says not to share it.
 //
 // Shell quoting: every value goes inside single quotes, with any
-// apostrophe inside it closed out as '\'' — the POSIX way to put a
+// apostrophe inside it closed out as '\'' - the POSIX way to put a
 // literal ' inside a single-quoted string. Without this, a task like
 // "Call O'Brien" or a source quote with an apostrophe ended the quote
 // early and the copied cURL failed (or ran as something else).

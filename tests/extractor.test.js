@@ -65,7 +65,7 @@ test('addressed request takes the addressed speaker as owner', () => {
   assert.equal(actions[0].task, 'Send the mockups');
 });
 
-test('"Can someone" is an action with no owner — never a question', () => {
+test('"Can someone" is an action with no owner - never a question', () => {
   const { actions, questions } = extract('Dan: Can someone check why staging is down?');
   assert.equal(actions.length, 1);
   assert.equal(actions[0].owner, null);

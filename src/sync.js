@@ -2,7 +2,7 @@
 // The real fetch is always attempted when a token is present. When the
 // browser blocks the call (Jira Cloud and Notion send no CORS headers),
 // the failure is reported in plain words with the exact payload and a
-// runnable cURL — never a fake success.
+// runnable cURL - never a fake success.
 //
 // fetchFn is injectable so tests can run without a network.
 
@@ -109,11 +109,11 @@ function providerMessage(data, status) {
 }
 
 // A fetch that throws means the request never got an answer. For Jira
-// and Notion that is almost always the browser blocking the call —
-// neither sends CORS headers for direct browser requests — so the
+// and Notion that is almost always the browser blocking the call -
+// neither sends CORS headers for direct browser requests - so the
 // caller's `fallback` (the CORS-shaped result) stands. Asana's API does
 // answer browser calls, so a throw there is a network problem (offline,
-// DNS, the request never reaching Asana), not a CORS block — calling it
+// DNS, the request never reaching Asana), not a CORS block - calling it
 // one would send the user chasing the wrong fix. Asana gets a plain
 // network-error result carrying the real error instead.
 function networkFailure(dest, err, fallback) {
@@ -124,9 +124,9 @@ function networkFailure(dest, err, fallback) {
 }
 
 // Create one task. Returns one of:
-//   { demo: true, request, curl }                 — no token: nothing sent
-//   { ok: true, id, url, request }                — the provider created it
-//   { ok: false, status?, detail, request, curl } — it failed, with the
+//   { demo: true, request, curl }                 - no token: nothing sent
+//   { ok: true, id, url, request }                - the provider created it
+//   { ok: false, status?, detail, request, curl } - it failed, with the
 //     exact request so the user can run it another way.
 export async function createTask(dest, action, meeting, settings, fetchFn = fetch) {
   const request = buildPayload(dest, action, meeting, settings);
