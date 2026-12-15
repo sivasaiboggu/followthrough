@@ -182,6 +182,6 @@ test('sample meeting renders 13 action rows with owners and dates', { timeout: 3
     const needs = await cdp.evaluate(`document.querySelectorAll('.action-row.needs').length`);
     assert.equal(needs, 5);
     const title = await cdp.evaluate(`document.querySelector('h1').textContent`);
-    assert.equal(title, 'Product standup — onboarding flow');
+    assert.equal(title, 'Product standup: onboarding flow');
   });
 });
