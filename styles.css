@@ -7,7 +7,7 @@
  * glows. Radius scale: 8px cards, 6px inputs and buttons, pills 999px.
  * Spacing on a 4px scale. Numbers tabular. Motion only for state
  * changes, gated by prefers-reduced-motion. */
-@import url('https://api.fontshare.com/v2/css?f[]=satoshi@400,500,700&display=swap');
+/* Workbench fonts are bundled locally through index.html. */
 
 :root {
   --paper: #fafaf8;

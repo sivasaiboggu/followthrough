@@ -14,6 +14,7 @@ import { copyText } from './clipboard.js';
 import { wireAudioElement } from './audio.js';
 import { loadMeetings, saveMeetings, loadSettings, saveSettings, exportData, importData } from './storage.js';
 import { SAMPLE_MEETING } from './sample.js';
+import { findSourceTurn } from './evidence.js';
 
 const $ = (sel, root = document) => root.querySelector(sel);
 const content = $('#content');
@@ -217,22 +218,23 @@ function renderMeetings() {
 // ---------- meeting detail ----------
 
 function syncPill(dest, s) {
-  if (!s || s.state === 'none') return `<button type="button" class="sync-btn" data-action="sync" data-dest="${dest}">Send to ${DESTINATIONS[dest].name}</button>`;
+  if (!s || s.state === 'none') return `<button type="button" class="sync-btn" data-action="sync" data-dest="${dest}">${settings.demoMode ? 'Preview for' : 'Send to'} ${DESTINATIONS[dest].name}</button>`;
   if (s.state === 'ready') return `<button type="button" class="sync-btn" data-action="sync" data-dest="${dest}">Ready to sync: ${DESTINATIONS[dest].name}</button>`;
   if (s.state === 'synced') return `<button type="button" class="sync-btn synced" data-action="sync" data-dest="${dest}">Synced: ${esc(s.id || DESTINATIONS[dest].name)}</button>`;
   return `<button type="button" class="sync-btn failed" data-action="sync" data-dest="${dest}">Failed: ${DESTINATIONS[dest].name}</button>`;
 }
 
-function actionRow(m, a) {
+function actionRow(m, a, showTranscript = false) {
   const needs = a.needsOwner || a.needsDate;
   const ownerOptions = ['<option value="">No owner yet</option>', ...ownerChoices(m, a.owner).map((s) => `<option value="${esc(s)}" ${a.owner === s ? 'selected' : ''}>${esc(s)}</option>`)].join('');
   const payloadOpen = state.payloadOpen === `${m.id}:${a.id}`;
+  const turnIndex = showTranscript ? findSourceTurn(m.turns, a) : -1;
   return `
   <div class="action-row ${a.status === 'done' ? 'done' : ''} ${needs && a.status !== 'done' ? 'needs' : ''}" data-action-id="${a.id}">
     <button type="button" class="check ${a.status === 'done' ? 'on' : ''}" data-action="toggle-action" data-meeting="${m.id}" data-id="${a.id}" aria-label="Mark ${a.status === 'done' ? 'open' : 'done'}">
       ${a.status === 'done' ? '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>' : ''}
     </button>
-    <div class="action-body">
+    <div class="action-body" id="action-body-${esc(a.id)}">
       <div class="action-task">${esc(a.task)}</div>
       <div class="action-meta">
         <span class="owner-chip">
@@ -244,7 +246,6 @@ function actionRow(m, a) {
           ${a.due ? `<span class="num">${esc(a.dueLabel || a.due)}</span>` : '<span>Needs date</span>'}
         </span>
         ${a.needsOwner ? '<span class="pill amber">Needs owner</span>' : ''}
-        ${a.needsDate ? '<span class="pill amber">Needs date</span>' : ''}
       </div>
       <div class="action-meta" style="margin-top: 10px;">
         <span class="sync-box">
@@ -253,7 +254,10 @@ function actionRow(m, a) {
         <button type="button" class="btn btn-sm" data-action="toggle-payload" data-key="${m.id}:${a.id}">${payloadOpen ? 'Hide request' : 'See request'}</button>
       </div>
       ${payloadOpen ? payloadPanel(m, a) : ''}
-      <div class="action-source">Said in the meeting: “${esc(a.source)}”</div>
+      <div class="action-source">
+        <span>${a.source === 'Suggested by Gemini' ? 'Suggested by Gemini; no direct transcript quote.' : `Said in the meeting: “${esc(a.source)}”`}</span>
+        ${turnIndex >= 0 ? `<button type="button" class="source-jump" data-action="read-source" data-turn="${turnIndex}" data-origin="${esc(a.id)}" aria-controls="source-turn-${turnIndex}">Show line ${turnIndex + 1} <span aria-hidden="true">→</span></button>` : ''}
+      </div>
     </div>
   </div>`;
 }
@@ -289,7 +293,7 @@ function renderDetail(id) {
     <div class="page-head">
       <div>
         <h1>${esc(m.title)}</h1>
-        <p class="sub num">${esc(m.date)}, ${esc(m.speakers.join(', ') || 'No speakers')}</p>
+        <p class="sub num">${esc(m.date)}, ${esc(m.speakers.join(', ') || 'No speakers')}${m.sample ? ' <span class="sample-flag">Sample</span>' : ''}</p>
       </div>
       <div class="page-actions">
         <button type="button" class="btn" data-action="export-recap" data-id="${m.id}">Export recap</button>
@@ -318,11 +322,19 @@ function renderDetail(id) {
       <div class="detail-main">
         <div class="section">
           <div class="section-head"><h2>Action items</h2><span class="count num">${m.actions.length}</span></div>
-          ${m.actions.length === 0 ? '<p class="muted">No action items came out of this meeting.</p>' : `<div class="ledger">${m.actions.map((a) => actionRow(m, a)).join('')}</div>`}
+          <p class="delivery-mode">${settings.demoMode ? 'Demo mode: a preview never sends a task.' : 'Live mode: a configured destination can receive tasks.'}</p>
+          ${m.actions.length === 0 ? '<p class="muted">No action items came out of this meeting.</p>' : `<div class="ledger">${m.actions.map((a) => actionRow(m, a, true)).join('')}</div>`}
         </div>
       </div>
 
       <div class="detail-rail">
+        <section class="section transcript-panel" aria-labelledby="transcript-title">
+          <div class="section-head"><h2 id="transcript-title">Transcript</h2><span class="count num">${m.turns.length} turns</span></div>
+          <p class="evidence-status" id="evidence-status" role="status"></p>
+          <div class="transcript" aria-label="Transcript lines">
+            ${m.turns.map((t, index) => `<div class="turn" id="source-turn-${index}" tabindex="-1"><div class="turn-head"><span class="line-number" aria-hidden="true">${String(index + 1).padStart(2,'0')}</span><span class="turn-name">${esc(t.speaker || 'Unknown')}</span>${t.time ? `<span class="turn-time">${esc(t.time)}</span>` : ''}</div><p>${esc(t.text)}</p><button type="button" class="source-back" hidden data-action="return-to-action">Back to action <span aria-hidden="true">↑</span></button></div>`).join('')}
+          </div>
+        </section>
         <div class="section">
           <div class="section-head"><h2>Decisions</h2><span class="count num">${m.decisions.length}</span></div>
           ${m.decisions.length === 0 ? '<p class="muted">No decisions were stated plainly in this meeting.</p>' : `<div class="ledger">${m.decisions.map((d) => `
@@ -334,15 +346,11 @@ function renderDetail(id) {
           ${m.questions.length === 0 ? '<p class="muted">No open questions.</p>' : `<div class="ledger">${m.questions.map((q) => `
             <div class="question-item">${esc(q.text)}?<div class="who">${q.speaker ? `Asked by ${esc(q.speaker)}: ` : ''}“${esc(q.source)}”</div></div>`).join('')}</div>`}
         </div>
+
       </div>
     </div>
 
-    <div class="section">
-      <div class="section-head"><h2>Transcript</h2><span class="count num">${m.turns.length} turns</span></div>
-      <div class="transcript">
-        ${m.turns.map((t) => `<div class="turn"><div class="turn-head"><span class="turn-name">${esc(t.speaker || 'Unknown')}</span>${t.time ? `<span class="turn-time">${esc(t.time)}</span>` : ''}</div>${esc(t.text)}</div>`).join('')}
-      </div>
-    </div>
+
   `;
 }
 
@@ -746,7 +754,7 @@ async function handleSync(btn, dest) {
     if (!confirm('This task is already synced. Send it again as a new task?')) return;
   }
   btn.disabled = true;
-  btn.textContent = 'Sending…';
+  btn.textContent = settings.demoMode ? 'Preparing preview…' : 'Sending…';
   const result = await createTask(dest, a, m, settings);
   a.sync[dest] = result.demo
     ? { state: 'ready', detail: 'Demo mode. Nothing sent. The request is shown below.' }
@@ -788,6 +796,28 @@ document.addEventListener('click', async (e) => {
   if (!el) return;
   const action = el.dataset.action;
 
+  if (action === 'read-source') {
+    const target = document.getElementById(`source-turn-${el.dataset.turn}`);
+    if (!target) return;
+    const previous = content.querySelector('.turn.selected-source');
+    if (previous) {
+      previous.classList.remove('selected-source');
+      previous.querySelector('.source-back').hidden = true;
+    }
+    target.classList.add('selected-source');
+    const back = target.querySelector('.source-back');
+    back.dataset.origin = el.dataset.origin;
+    back.hidden = false;
+    target.focus({preventScroll: true});
+    target.scrollIntoView({block: 'nearest', inline: 'nearest'});
+    const current = Number(el.dataset.turn) + 1;
+    const status = document.getElementById('evidence-status');
+    status.textContent = `Showing transcript line ${current}.`;
+  }
+  if (action === 'return-to-action') {
+    const body = document.getElementById(`action-body-${el.dataset.origin}`);
+    body?.querySelector('.source-jump')?.focus();
+  }
   if (action === 'filter') { state.filter = el.dataset.value; renderMeetings(); }
   if (action === 'open-meeting') { location.hash = `#/meeting/${el.dataset.id}`; }
   if (action === 'load-sample') {

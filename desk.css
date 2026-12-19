@@ -1,0 +1,81 @@
+/* Quote Index skin for the workbench. The existing action, payload and form
+ * CSS remains the functional base; this only changes presentation. */
+:root {
+  --paper:#f2f4f1; --surface:#fcfcf7; --surface-soft:#e9edee;
+  --ink:#172337; --ink-soft:#344255; --muted:#4d5865;
+  --line:#c6cccd; --line-strong:#96a5b4;
+  --accent:#2046bf; --accent-hover:#19358f; --accent-soft:#e5edfd; --accent-line:#a7baf2;
+  --amber:#7e3c16; --amber-soft:#f9e6d4; --amber-line:#d9b799;
+  --on-accent:#fff; --radius:6px; --radius-sm:4px;
+  --font:"Instrument Sans",system-ui,sans-serif;
+  --desk-heading:"Schibsted Grotesk",system-ui,sans-serif;
+  --mono:"DM Mono",ui-monospace,monospace;
+}
+h1,h2,h3,h4,.brand-name,.action-task {font-family:var(--desk-heading)}
+.brand-name {font-weight:720;font-size:17px;letter-spacing:-.02em}
+.brand-tag {margin-top:2px}.brand {border-color:#416079}
+.shell {grid-template-columns:226px minmax(0,1fr)}
+.sidebar {color:#f4f8f7;background:#162a41;border-color:#365367;gap:15px;overflow:auto}
+.sidebar .brand-tag,.sidebar .nav-label,.sidebar .dest-state,.sidebar-foot {color:#c4d0dc}
+.sidebar .nav-label {font:500 10px/1.5 var(--mono);letter-spacing:.1em;text-transform:uppercase}
+.sidebar .nav-item,.sidebar .dest-row {color:#e4edf4;border:1px solid transparent}
+.sidebar .nav-item {min-height:44px}
+.sidebar .nav-item:hover {background:#2a435b;color:#fff}
+.sidebar .nav-item.active {background:#e4ecff;color:#193998;border-color:#92aaef}
+.sidebar :focus-visible {outline-color:#b1c8ff}
+.sidebar-foot {margin-top:0;border-top:1px solid #557188;padding:9px 0 0}
+.desk-guide-link {color:#dbe8f5;padding:8px;display:inline-flex;align-items:center;min-height:44px;gap:6px;font-size:13px;line-height:1.2;margin-top:auto}
+.content {max-width:1270px;padding:clamp(20px,3.5vw,42px) clamp(15px,3.5vw,41px) 64px}
+.page-head {padding-bottom:14px;border-bottom:1px solid var(--line);margin-bottom:19px}
+.page-head h1 {font-size:clamp(28px,4vw,50px);font-weight:680;letter-spacing:-.045em;line-height:1.03}
+.page-head .sub {margin-top:9px}
+.page-head .sub .sample-flag {display:inline-flex;vertical-align:middle;margin-inline:5px;padding:2px 6px;border:1px solid #b7c3e6;background:var(--accent-soft);border-radius:3px;color:#223c94;font:500 10px/1.4 var(--mono);text-transform:uppercase}
+.stat-row {border:1px solid var(--line);border-radius:4px;background:#e8edf1;padding-inline:10px}
+.stat-num {color:#182b4c}
+.recap {border-left:3px solid var(--accent)}
+.action-row {border-color:#d1d8dc}
+.action-row.needs:not(.done) {background:#fbf2e8}
+.action-task {font-size:16px;font-weight:650}
+.action-source {border-color:#a8baf0;padding-left:9px;margin-top:9px;overflow-wrap:anywhere}
+.source-jump,.source-back {display:inline-flex;align-items:center;gap:6px;color:#1b3b9e;background:#edf1fb;border:1px solid #aebde3;border-radius:4px;min-height:40px;padding:4px 8px;font-size:12px;font-weight:650}
+.source-jump {margin-left:8px}
+.source-back {margin-top:7px}
+.source-jump:hover,.source-back:hover {background:#dbe6ff}
+.transcript-panel {border:1px solid #b6c3d7;padding:11px;background:#edf1f6;border-radius:5px}
+.transcript {max-height:460px;scroll-padding-top:6px;overflow-y:auto}
+.turn {scroll-margin:7px;overflow-wrap:anywhere}
+.turn.selected-source {background:#e6efff;border-left:3px solid #2046bf;color:#1a2f55}
+.turn.selected-source p {font-weight:600}
+.line-number {color:#28499a;font:500 11px/1.4 var(--mono)}
+.evidence-status {font-size:12px;color:#2a3e61}
+.evidence-status:not(:empty) {margin-bottom:6px}
+.row-item,.row-date,.row-main,.row-meta {min-width:0}
+.row-title {overflow-wrap:anywhere}
+@media(min-width:1100px) {.detail-layout {grid-template-columns:minmax(0,1fr) minmax(280px,.6fr)}}
+@media(min-width:861px) and (max-width:1099px) {.detail-layout {grid-template-columns:minmax(0,1fr)}}
+@media(max-width:860px) {
+  .shell{grid-template-columns:minmax(0,1fr)}
+  .sidebar{overflow:visible;padding:10px 15px;gap:7px}
+  .sidebar .brand {padding:0 0 7px}
+  .sidebar .nav{gap:6px;padding:1px}
+  .sidebar .nav-item {border-color:#52667b}
+  .desk-guide-link {display:none}
+  .source-jump,.source-back,.btn-sm,.sync-btn {min-height:44px}
+  .source-jump {margin-left:0;display:flex;width:max-content;margin-top:4px}
+}
+@media(prefers-reduced-motion:no-preference) {
+  .turn.selected-source {animation:ink-trace .26s ease-out}
+  @keyframes ink-trace {from {background-color:#bdccf0} to {background-color:#e6efff}}
+}
+@media(prefers-reduced-motion:reduce) {.turn.selected-source {animation:none!important}}
+.delivery-mode {font-size:13px;color:#2a3e61;margin:0 0 8px}
+@media(max-width:680px) {
+  .sidebar .nav{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));overflow:visible}
+  .sidebar .nav-item {width:100%;text-align:left;white-space:normal;min-width:0;font-size:13px;padding:5px 8px}
+}
+
+.source-back[hidden]{display:none!important}
+@media(max-width:680px) {
+  .page-actions:has([data-action=delete-meeting]) {width:100%;display:grid;grid-template-columns:1fr 1.25fr .68fr;gap:5px}
+  .page-actions:has([data-action=delete-meeting]) .btn {padding:4px 6px;font-size:13px;line-height:1.2;text-align:center}
+}

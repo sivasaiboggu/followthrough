@@ -13,7 +13,7 @@ python3 -m http.server 8000
 # then open http://localhost:8000
 ```
 
-It also runs as-is from GitHub Pages (static hosting). Everything is stored in the browser's local storage; nothing is uploaded unless you connect a destination.
+Open `landing.html` for the public walkthrough or `index.html` for the workbench. Both run on static hosting. Everything is stored in the browser’s local storage; provider calls are optional.
 
 ## What works
 
@@ -40,6 +40,9 @@ All of this lives in Settings, in this browser only.
 Assignees: map owner names to account/user IDs in Settings (Jira account ID, Asana user ID). Without a mapping, tasks are created unassigned - FollowThrough never guesses an ID.
 
 ## Design
+
+The [Quote Index update](docs/redesign/quote-index/README.md) connects actions to transcript evidence. The walkthrough uses three outcomes from the actual sample standup; no task is sent from it. In the workbench, **Show line** opens an exact, unambiguous source line and **Back to action** restores focus.
+
 
 Built from the design playbook (`~/workspace/design-playbook.md`). Wave 6 (1 Dec 2026, `docs/redesign/wave6/README.md`) polishes the wave 5 notebook with the unslop skill only: the empty states carry one framed arch illustration in code, a lamplit room with the open notebook, the red thread and the pressed flower inside it, and the empty-state headlines rise word at a time; Caveat is bundled locally so the real script face renders with no network; the meeting figures read like a tally in bold tabular numerals; and the footer note carries a sepia editorial treatment. Wave 5 (1 Dec 2026, `docs/redesign/wave5/README.md`) deepens the wave 4 notebook with the unslop skill only, plus the scrolltide botanical language Siva asked for: the empty states carry a coded scene of an open notebook page with a pressed cosmos flower and a handwritten margin note in red script, the date on each action is printed once in human words, and the first way in on the new meeting page takes the wider column. Wave 4 (`docs/redesign/wave4/README.md`) rebuilt it as a meeting notebook: manila paper, dark ink, one red thread, one typewriter face (Courier Prime, system mono fallback, loaded without blocking the page). Meetings read like notebook pages with a red margin line down the left; the actions sit on a red thread that ties each one to its owner, and checking an action off draws the thread through it. One accent, thread red `#a83226`; needs attention is red too, with words carrying the meaning, never colour alone. Motion only for state changes: a 180ms settle on route change, the thread drawing in, knots following in order, the strike drawing through a checked action, a quiet fade on sync status changes, a sending spinner, a request panel rise, toast in and out, and a recording dot while the mic is live, all off under `prefers-reduced-motion`. Wave 3 (`docs/redesign/wave3/README.md`) had rebuilt it as a meeting archive; wave 2 (`docs/redesign/paper-trail/README.md`) as a paper trail ledger.
 
